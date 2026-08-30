@@ -16,9 +16,11 @@
     company: 'all',
     industry: 'all',
     q: '',
-    panel: null,            // 'case' | 'resume' | 'sync' | 'profile' | null
+    panel: null,            // 'case' | 'company' | 'resume' | 'sync' | 'profile' | null
     editingCaseId: null,
     caseDraft: null,
+    editingCompanyId: null,
+    companyDraft: null,     // non-null means the employer panel shows the form
     editingArcId: null,
     arcDraft: { name: '', stages: [] }
   };
@@ -66,7 +68,7 @@
   }
 
   function selectHtml(id, options, selected, extra) {
-    return '<select id="' + id + '"' + (extra || '') + '>' + options.map(function (o) {
+    return '<select' + (id ? ' id="' + id + '"' : '') + (extra || '') + '>' + options.map(function (o) {
       var value = typeof o === 'string' ? o : o.value;
       var label = typeof o === 'string' ? o : o.label;
       return '<option value="' + attr(value) + '"' + (value === selected ? ' selected' : '') + '>' +
@@ -80,6 +82,172 @@
       if (items[i].id === id) return items[i].label;
     }
     return null;
+  }
+
+  /* A pasted link is untrusted text. Only http(s) ever reaches an href. */
+  function safeUrl(v) {
+    return /^https?:\/\//i.test(String(v || '').trim()) ? String(v).trim() : '';
+  }
+
+  function splitList(v) {
+    return String(v || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  /* ---------- custom fields and sections ----------
+     Shared by the case form and the employer form, because a job that needs an
+     investigation caseload and an employer that needs a pay grade want exactly
+     the same editor. docs/AI_DISCOVERY_ARCHITECTURE.md §8. */
+
+  function blankField() {
+    return { id: '', defId: '', label: '', type: 'text', value: '', section: '', options: [], provenance: null };
+  }
+
+  function blankSection() {
+    return { id: '', title: '', body: '', provenance: null };
+  }
+
+  /* Origin is rendered, never hidden — except for `user`, which is everything
+     the person typed themselves and needs no badge at all. */
+  function provBadgeHtml(p) {
+    if (!p || !p.origin || p.origin === 'user') return '';
+    var label = Store.ORIGIN_LABEL[p.origin];
+    if (!label) return '';
+    return '<span class="prov ' + attr(p.origin) + '">' + escapeHtml(label) +
+      (p.confidence ? ' &middot; ' + escapeHtml(p.confidence) : '') + '</span>';
+  }
+
+  function fieldValueControlHtml(f, i, prefix) {
+    if (f.type === 'longtext') {
+      return '<textarea class="cf-value-in" rows="2" placeholder="Value">' + escapeHtml(f.value) + '</textarea>';
+    }
+    if (f.type === 'boolean') {
+      var v = f.value.toLowerCase();
+      return '<select class="cf-value-in">' +
+        ['', 'Yes', 'No'].map(function (o) {
+          var on = o.toLowerCase() === v;
+          return '<option value="' + attr(o) + '"' + (on ? ' selected' : '') + '>' +
+            escapeHtml(o || '— not set —') + '</option>';
+        }).join('') + '</select>';
+    }
+    if (f.type === 'date') {
+      return '<input type="date" class="cf-value-in" value="' + attr(f.value) + '">';
+    }
+    if (f.type === 'select' && f.options.length) {
+      var listId = prefix + '-cfopt-' + i;
+      return '<input type="text" class="cf-value-in" list="' + attr(listId) + '" value="' + attr(f.value) + '" placeholder="Value">' +
+        '<datalist id="' + attr(listId) + '">' + f.options.map(function (o) {
+          return '<option value="' + attr(o) + '"></option>';
+        }).join('') + '</datalist>';
+    }
+    var placeholder = f.type === 'url' ? 'https://' : f.type === 'number' ? 'e.g. 40, or ~$85k–$95k' : 'Value';
+    return '<input type="text" class="cf-value-in" value="' + attr(f.value) + '" placeholder="' + attr(placeholder) + '">';
+  }
+
+  function customFieldsEditorHtml(fields, prefix) {
+    var rows = fields.length
+      ? fields.map(function (f, i) {
+          return '<div class="cf-row">' +
+            '<div class="cf-head">' +
+              '<input type="text" class="cf-label" list="field-label-list" value="' + attr(f.label) + '" placeholder="Field name — e.g. CAMS preferred">' +
+              selectHtml('', Store.FIELD_TYPES.map(function (t) {
+                return { value: t, label: Store.FIELD_TYPE_LABEL[t] };
+              }), f.type, ' class="cf-type" data-change="cf-type" data-owner="' + attr(prefix) + '"') +
+              '<input type="text" class="cf-section" value="' + attr(f.section) + '" placeholder="Group (optional)">' +
+              '<button class="icon-btn" data-action="' + prefix + '-field-remove" data-index="' + i + '">Remove</button>' +
+            '</div>' +
+            '<div class="cf-value">' + fieldValueControlHtml(f, i, prefix) + provBadgeHtml(f.provenance) + '</div>' +
+          '</div>';
+        }).join('')
+      : '<p class="hint">No custom fields yet. Add whatever this one actually needs — a monitoring platform, ' +
+        'an NMLS flag, a production goal, a tech stack.</p>';
+    return '<div class="cf-rows" id="' + attr(prefix) + '-fields">' + rows + '</div>' +
+      '<div class="form-actions"><button class="btn ghost small" data-action="' + prefix + '-field-add">Add field</button></div>';
+  }
+
+  function readCustomFields(prefix, existing) {
+    var root = $(prefix + '-fields');
+    if (!root) return existing;
+    return [].slice.call(root.querySelectorAll('.cf-row')).map(function (row, i) {
+      var prev = existing[i] || blankField();
+      var valueNode = row.querySelector('.cf-value-in');
+      return {
+        id: prev.id,
+        defId: prev.defId,
+        label: row.querySelector('.cf-label').value,
+        type: row.querySelector('.cf-type').value,
+        section: row.querySelector('.cf-section').value,
+        value: valueNode ? valueNode.value : prev.value,
+        options: prev.options || [],
+        provenance: prev.provenance
+      };
+    });
+  }
+
+  function customSectionsEditorHtml(sections, prefix) {
+    var rows = sections.length
+      ? sections.map(function (s, i) {
+          return '<div class="cs-row">' +
+            '<div class="cf-head">' +
+              '<input type="text" class="cs-title" value="' + attr(s.title) + '" placeholder="Section heading — e.g. Investigation responsibilities">' +
+              '<button class="icon-btn" data-action="' + prefix + '-section-remove" data-index="' + i + '">Remove</button>' +
+            '</div>' +
+            '<textarea class="cs-body" rows="3" placeholder="What belongs under this heading">' + escapeHtml(s.body) + '</textarea>' +
+            provBadgeHtml(s.provenance) +
+          '</div>';
+        }).join('')
+      : '<p class="hint">No extra sections. Add one when a role needs a heading the standard file does not have.</p>';
+    return '<div class="cs-rows" id="' + attr(prefix) + '-sections">' + rows + '</div>' +
+      '<div class="form-actions"><button class="btn ghost small" data-action="' + prefix + '-section-add">Add section</button></div>';
+  }
+
+  function readCustomSections(prefix, existing) {
+    var root = $(prefix + '-sections');
+    if (!root) return existing;
+    return [].slice.call(root.querySelectorAll('.cs-row')).map(function (row, i) {
+      var prev = existing[i] || blankSection();
+      return {
+        id: prev.id,
+        title: row.querySelector('.cs-title').value,
+        body: row.querySelector('.cs-body').value,
+        provenance: prev.provenance
+      };
+    });
+  }
+
+  function fieldValueDisplayHtml(f) {
+    if (!f.value) return '<span class="hint">not recorded</span>';
+    if (f.type === 'url') {
+      var href = safeUrl(f.value);
+      return href
+        ? '<a href="' + attr(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(f.value) + '</a>'
+        : escapeHtml(f.value);
+    }
+    if (f.type === 'date') return escapeHtml(fmtDate(f.value));
+    return escapeHtml(f.value).replace(/\n/g, '<br>');
+  }
+
+  function fieldsListHtml(fields) {
+    var order = [];
+    var byGroup = {};
+    fields.forEach(function (f) {
+      var key = f.section || '';
+      if (!byGroup[key]) { byGroup[key] = []; order.push(key); }
+      byGroup[key].push(f);
+    });
+    return order.map(function (g) {
+      return (g ? '<div class="cf-group-title">' + escapeHtml(g) + '</div>' : '') +
+        '<dl class="cf-list">' + byGroup[g].map(function (f) {
+          return '<dt>' + escapeHtml(f.label) + provBadgeHtml(f.provenance) + '</dt>' +
+            '<dd>' + fieldValueDisplayHtml(f) + '</dd>';
+        }).join('') + '</dl>';
+    }).join('');
+  }
+
+  function tagsHtml(tags) {
+    if (!tags.length) return '';
+    return '<div class="tag-row">' + tags.map(function (t) {
+      return '<span class="tag">' + escapeHtml(t) + '</span>';
+    }).join('') + '</div>';
   }
 
   /* ---------- masthead ---------- */
@@ -99,8 +267,30 @@
       (live.length ? '<br>' + escapeHtml(plural(live.length, 'live application', 'live applications')) : '');
 
     $('goal-line').textContent = profile.goal || 'No goal set';
+    renderDatalists();
     renderSyncStatus();
     renderConflictBanner();
+  }
+
+  function optionsHtml(values) {
+    return values.map(function (v) { return '<option value="' + attr(v) + '"></option>'; }).join('');
+  }
+
+  /* The autocomplete lists are how a second case file at the same employer, or a
+     second use of the same custom field, ends up reusing what already exists
+     rather than quietly forking it. */
+  function renderDatalists() {
+    $('company-list').innerHTML = optionsHtml(Store.companyNames());
+    $('company-type-list').innerHTML = optionsHtml(Store.COMPANY_TYPES);
+
+    var labels = {};
+    Store.getFieldDefinitions().forEach(function (d) { labels[d.label] = true; });
+    $('field-label-list').innerHTML = optionsHtml(Object.keys(labels).sort());
+
+    var tags = {};
+    Store.getCases().forEach(function (c) { c.tags.forEach(function (t) { tags[t] = true; }); });
+    Store.getCompanies().forEach(function (co) { co.tags.forEach(function (t) { tags[t] = true; }); });
+    $('tag-list').innerHTML = optionsHtml(Object.keys(tags).sort());
   }
 
   /* ---------- arcs ---------- */
@@ -243,6 +433,9 @@
                c.verdict, c.notes, c.licenses, c.stamp]
       .concat(c.fit.map(function (f) { return f.text; }))
       .concat(c.gaps)
+      .concat(c.tags)
+      .concat(c.fields.map(function (f) { return f.label + ' ' + f.section + ' ' + f.value; }))
+      .concat(c.sections.map(function (s) { return s.title + ' ' + s.body; }))
       .join(' ')
       .toLowerCase();
     return q.split(/\s+/).every(function (term) { return hay.indexOf(term) > -1; });
@@ -286,7 +479,14 @@
 
   function employerLineHtml(c) {
     var bits = [];
-    if (c.company) bits.push(escapeHtml(c.company));
+    if (c.company) {
+      // Linked employers open their record; an unlinked one is still just text.
+      // The button carries no chrome of its own, so it prints as its own label.
+      bits.push(c.companyId
+        ? '<button class="employer-link" data-action="company-open" data-id="' + attr(c.companyId) + '">' +
+            escapeHtml(c.company) + '</button>'
+        : escapeHtml(c.company));
+    }
     if (c.industry) bits.push(escapeHtml(c.industry));
     if (c.location) bits.push(escapeHtml(c.location));
     if (!bits.length) return '';
@@ -313,9 +513,14 @@
         '<span class="stage-badge ' + c.stage + '">' + escapeHtml(Store.STAGE_LABEL[c.stage]) + '</span>' +
       '</div>' +
       (c.licenses ? '<p class="licenses-line">Licenses/certs: ' + escapeHtml(c.licenses) + '</p>' : '') +
+      tagsHtml(c.tags) +
       datesLineHtml(c) +
       '<details open><summary>Overview<span class="chev">&#9660;</span></summary>' +
         '<div class="section-body"><p>' + escapeHtml(c.overview) + '</p></div></details>' +
+      (c.fields.length
+        ? '<details><summary>Details<span class="chev">&#9660;</span></summary>' +
+          '<div class="section-body">' + fieldsListHtml(c.fields) + '</div></details>'
+        : '') +
       '<details><summary>Where you fit<span class="chev">&#9660;</span></summary>' +
         '<div class="section-body">' + fitListHtml(c) + '</div></details>' +
       '<details><summary>Gaps<span class="chev">&#9660;</span></summary>' +
@@ -326,10 +531,15 @@
         ? '<details><summary>Notes<span class="chev">&#9660;</span></summary>' +
           '<div class="section-body"><p>' + escapeHtml(c.notes).replace(/\n/g, '<br>') + '</p></div></details>'
         : '') +
+      c.sections.map(function (s) {
+        return '<details><summary>' + escapeHtml(s.title) + provBadgeHtml(s.provenance) +
+          '<span class="chev">&#9660;</span></summary>' +
+          '<div class="section-body"><p>' + escapeHtml(s.body).replace(/\n/g, '<br>') + '</p></div></details>';
+      }).join('') +
       '<details><summary>Verdict<span class="chev">&#9660;</span></summary>' +
         '<div class="section-body"><p>' + escapeHtml(c.verdict) + '</p></div></details>' +
-      (c.sourceUrl
-        ? '<p class="source-link"><a href="' + attr(c.sourceUrl) + '" target="_blank" rel="noopener noreferrer">Original posting &#8599;</a></p>'
+      (safeUrl(c.sourceUrl)
+        ? '<p class="source-link"><a href="' + attr(safeUrl(c.sourceUrl)) + '" target="_blank" rel="noopener noreferrer">Original posting &#8599;</a></p>'
         : '') +
       '<div class="card-actions no-print">' +
         stageSelect +
@@ -377,10 +587,6 @@
     }
     $('f-stage').value = ui.stage;
 
-    $('company-list').innerHTML = Store.companies().map(function (x) {
-      return '<option value="' + attr(x) + '"></option>';
-    }).join('');
-
     var visible = visibleCases();
     var filtered = visible.length !== all.length;
     $('result-count').textContent = filtered
@@ -403,22 +609,26 @@
 
   function blankCase() {
     return {
-      id: null, title: '', company: '', industry: '', location: '', sourceUrl: '',
+      id: null, title: '', companyId: null, company: '', industry: '', location: '', sourceUrl: '',
       subtitle: '', tone: 'target', stamp: '', stage: 'researching', licenses: '',
       overview: '', fit: [{ text: '', refs: [] }], gaps: '', verdict: '', notes: '',
+      tags: '', fields: [], sections: [],
       dates: { researched: today(), applied: '', lastContact: '' }
     };
   }
 
   function caseFromRecord(c) {
     return {
-      id: c.id, title: c.title, company: c.company, industry: c.industry,
+      id: c.id, title: c.title, companyId: c.companyId, company: c.company, industry: c.industry,
       location: c.location, sourceUrl: c.sourceUrl, subtitle: c.subtitle,
       tone: c.tone, stamp: c.stamp, stage: c.stage, licenses: c.licenses,
       overview: c.overview,
       fit: c.fit.length ? c.fit.map(function (f) { return { text: f.text, refs: f.refs.slice() }; })
                         : [{ text: '', refs: [] }],
       gaps: c.gaps.join('\n'), verdict: c.verdict, notes: c.notes,
+      tags: c.tags.join(', '),
+      fields: c.fields.map(function (f) { return Object.assign({}, f, { options: f.options.slice() }); }),
+      sections: c.sections.map(function (s) { return Object.assign({}, s); }),
       dates: { researched: c.dates.researched, applied: c.dates.applied, lastContact: c.dates.lastContact }
     };
   }
@@ -442,6 +652,9 @@
     d.gaps = $('f-gaps').value;
     d.verdict = $('f-verdict').value;
     d.notes = $('f-notes').value;
+    d.tags = $('f-tags').value;
+    d.fields = readCustomFields('case', d.fields);
+    d.sections = readCustomSections('case', d.sections);
     d.dates.researched = $('f-date-researched').value;
     d.dates.applied = $('f-date-applied').value;
     d.dates.lastContact = $('f-date-contact').value;
@@ -532,6 +745,15 @@
         '<textarea id="f-verdict">' + escapeHtml(d.verdict) + '</textarea></div>' +
       '<div class="field"><label for="f-notes">Notes &mdash; interview prep, contacts, follow-ups</label>' +
         '<textarea id="f-notes">' + escapeHtml(d.notes) + '</textarea></div>' +
+      '<div class="field"><label for="f-tags">Tags (comma separated)</label>' +
+        '<input type="text" id="f-tags" value="' + attr(d.tags) + '" list="tag-list" placeholder="e.g. aml, remote, stretch"></div>' +
+      '<h4>Custom fields</h4>' +
+      '<p class="hint">Different roles need different facts. Nothing here is fixed &mdash; an AML file can carry ' +
+        'a monitoring platform and a caseload where a mortgage file carries an NMLS flag and a production goal. ' +
+        'Reusing a field name across case files makes it countable later.</p>' +
+      customFieldsEditorHtml(d.fields, 'case') +
+      '<h4>Custom sections</h4>' +
+      customSectionsEditorHtml(d.sections, 'case') +
       '<div id="form-error" class="error-text" style="display:none;"></div>' +
       '<div class="form-actions">' +
         '<button class="btn ghost small" data-action="case-cancel">Cancel</button>' +
@@ -568,8 +790,14 @@
     // Moving to a stage for the first time stamps the date if it is still blank.
     if (d.stage === 'applied' && !d.dates.applied) d.dates.applied = today();
 
+    // Typing a different employer breaks the old link; the store resolves the
+    // new name to a record, creating one if this is the first case file there.
+    var linked = d.companyId ? Store.findCompany(d.companyId) : null;
+    if (linked && linked.name !== d.company.trim()) d.companyId = null;
+
     Store.upsertCase({
       title: d.title,
+      companyId: d.companyId,
       company: d.company,
       industry: d.industry,
       location: d.location,
@@ -584,10 +812,234 @@
       gaps: d.gaps.split('\n').map(function (s) { return s.trim(); }).filter(Boolean),
       verdict: d.verdict,
       notes: d.notes,
+      tags: splitList(d.tags),
+      fields: d.fields.filter(function (f) { return f.label.trim(); }),
+      sections: d.sections.filter(function (s) { return s.title.trim(); }),
       dates: d.dates
     }, ui.editingCaseId);
 
     closePanels();
+  }
+
+  /* ---------- employer panel ----------
+     Companies are records now, not strings on a case file. Everything that used
+     to be retyped once per role — careers link, hiring notes, comp research —
+     lives here once. docs/AI_DISCOVERY_ARCHITECTURE.md §7. */
+
+  function blankCompany() {
+    return {
+      id: null, name: '', aliases: '', industry: '', subIndustry: '', website: '',
+      careersUrl: '', headquarters: '', locations: '', description: '', size: '',
+      companyType: '', notes: '', cultureNotes: '', benefitsNotes: '',
+      compensationNotes: '', hiringNotes: '', tags: '', fields: [],
+      favorite: false, watch: false
+    };
+  }
+
+  function companyFromRecord(co) {
+    return {
+      id: co.id, name: co.name, aliases: co.aliases.join(', '), industry: co.industry,
+      subIndustry: co.subIndustry, website: co.website, careersUrl: co.careersUrl,
+      headquarters: co.headquarters, locations: co.locations.join(', '),
+      description: co.description, size: co.size, companyType: co.companyType,
+      notes: co.notes, cultureNotes: co.cultureNotes, benefitsNotes: co.benefitsNotes,
+      compensationNotes: co.compensationNotes, hiringNotes: co.hiringNotes,
+      tags: co.tags.join(', '),
+      fields: co.fields.map(function (f) { return Object.assign({}, f, { options: f.options.slice() }); }),
+      favorite: co.favorite, watch: co.watch
+    };
+  }
+
+  function renderCompanyList() {
+    var panel = $('company-panel');
+    var usage = Store.companyUsage();
+    var list = Store.getCompanies().slice().sort(function (a, b) {
+      return a.name.localeCompare(b.name);
+    });
+
+    panel.innerHTML =
+      '<h3>Employers</h3>' +
+      '<p class="hint">Each employer is its own record. Research, hiring notes, the careers page and any ' +
+        'custom fields live here once instead of being retyped on every case file. Renaming one updates ' +
+        'every case file pointing at it; deleting one keeps the case files and the employer name on them.</p>' +
+      (list.length
+        ? list.map(function (co) {
+            var meta = [co.companyType, co.industry, co.headquarters].filter(Boolean).join(' · ');
+            var n = usage[co.id] || 0;
+            return '<div class="company-item">' +
+              '<div>' +
+                '<div class="ri-label">' + escapeHtml(co.name) +
+                  (co.favorite ? ' <span class="ri-kind">&middot; favourite</span>' : '') +
+                  (co.watch ? ' <span class="ri-kind">&middot; watching</span>' : '') + '</div>' +
+                (meta ? '<div class="ri-detail">' + escapeHtml(meta) + '</div>' : '') +
+                tagsHtml(co.tags) +
+              '</div>' +
+              '<div style="text-align:right;flex:0 0 auto;">' +
+                '<div class="ri-used">' + (n
+                  ? escapeHtml(plural(n, 'case file', 'case files'))
+                  : '<span class="uncited">no case files</span>') + '</div>' +
+                '<button class="icon-btn" data-action="company-edit" data-id="' + attr(co.id) + '">Open</button>' +
+                '<button class="icon-btn" data-action="company-delete" data-id="' + attr(co.id) + '">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('')
+        : '<p class="hint">No employers yet. One appears here the moment a case file names an employer.</p>') +
+      '<div class="form-actions">' +
+        '<button class="btn ghost small" data-action="company-close">Close</button>' +
+        '<button class="btn small" data-action="company-new">+ New employer</button>' +
+      '</div>';
+  }
+
+  function readCompanyForm() {
+    var d = ui.companyDraft;
+    if (!d || !$('co-name')) return;
+    [['name', 'co-name'], ['aliases', 'co-aliases'], ['industry', 'co-industry'],
+     ['subIndustry', 'co-subindustry'], ['companyType', 'co-type'], ['size', 'co-size'],
+     ['headquarters', 'co-hq'], ['locations', 'co-locations'], ['website', 'co-website'],
+     ['careersUrl', 'co-careers'], ['description', 'co-description'], ['notes', 'co-notes'],
+     ['cultureNotes', 'co-culture'], ['benefitsNotes', 'co-benefits'],
+     ['compensationNotes', 'co-comp'], ['hiringNotes', 'co-hiring'], ['tags', 'co-tags']
+    ].forEach(function (pair) {
+      var node = $(pair[1]);
+      if (node) d[pair[0]] = node.value;
+    });
+    d.favorite = $('co-favorite').checked;
+    d.watch = $('co-watch').checked;
+    d.fields = readCustomFields('company', d.fields);
+  }
+
+  function renderCompanyForm() {
+    var d = ui.companyDraft;
+    var panel = $('company-panel');
+    var isEdit = !!ui.editingCompanyId;
+    var cases = isEdit ? Store.casesForCompany(ui.editingCompanyId) : [];
+
+    panel.innerHTML =
+      '<h3>' + (isEdit ? escapeHtml(d.name || 'Employer') : 'New employer') + '</h3>' +
+      '<div class="field-row">' +
+        '<div class="field"><label for="co-name">Name</label>' +
+          '<input type="text" id="co-name" value="' + attr(d.name) + '" placeholder="e.g. Capital One"></div>' +
+        '<div class="field"><label for="co-aliases">Also known as (comma separated)</label>' +
+          '<input type="text" id="co-aliases" value="' + attr(d.aliases) + '" placeholder="e.g. Capital One Financial, COF"></div>' +
+      '</div>' +
+      '<p class="hint">Aliases matter: an employer typed three different ways on three case files is three ' +
+        'employers unless one of them knows about the others.</p>' +
+      '<div class="field-row-3">' +
+        '<div class="field"><label for="co-industry">Industry</label>' +
+          '<input type="text" id="co-industry" value="' + attr(d.industry) + '" list="industry-list"></div>' +
+        '<div class="field"><label for="co-subindustry">Sub-industry</label>' +
+          '<input type="text" id="co-subindustry" value="' + attr(d.subIndustry) + '" placeholder="e.g. Card issuing"></div>' +
+        '<div class="field"><label for="co-type">Type</label>' +
+          '<input type="text" id="co-type" value="' + attr(d.companyType) + '" list="company-type-list" placeholder="e.g. Bank"></div>' +
+      '</div>' +
+      '<div class="field-row-3">' +
+        '<div class="field"><label for="co-size">Size</label>' +
+          '<input type="text" id="co-size" value="' + attr(d.size) + '" placeholder="e.g. 50,000+"></div>' +
+        '<div class="field"><label for="co-hq">Headquarters</label>' +
+          '<input type="text" id="co-hq" value="' + attr(d.headquarters) + '" placeholder="e.g. McLean, VA"></div>' +
+        '<div class="field"><label for="co-locations">Locations (comma separated)</label>' +
+          '<input type="text" id="co-locations" value="' + attr(d.locations) + '" placeholder="e.g. Richmond, Wilmington"></div>' +
+      '</div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label for="co-website">Website</label>' +
+          '<input type="url" id="co-website" value="' + attr(d.website) + '" placeholder="https://"></div>' +
+        '<div class="field"><label for="co-careers">Careers page</label>' +
+          '<input type="url" id="co-careers" value="' + attr(d.careersUrl) + '" placeholder="https://"></div>' +
+      '</div>' +
+      '<div class="field"><label for="co-description">What they actually do</label>' +
+        '<textarea id="co-description">' + escapeHtml(d.description) + '</textarea></div>' +
+      '<h4>Research</h4>' +
+      '<div class="field"><label for="co-hiring">Hiring notes &mdash; what they post, how they recruit</label>' +
+        '<textarea id="co-hiring">' + escapeHtml(d.hiringNotes) + '</textarea></div>' +
+      '<div class="field"><label for="co-comp">Compensation notes</label>' +
+        '<textarea id="co-comp">' + escapeHtml(d.compensationNotes) + '</textarea></div>' +
+      '<div class="field"><label for="co-benefits">Benefits notes</label>' +
+        '<textarea id="co-benefits">' + escapeHtml(d.benefitsNotes) + '</textarea></div>' +
+      '<div class="field"><label for="co-culture">Culture notes</label>' +
+        '<textarea id="co-culture">' + escapeHtml(d.cultureNotes) + '</textarea></div>' +
+      '<div class="field"><label for="co-notes">General notes &mdash; contacts, referrals, follow-ups</label>' +
+        '<textarea id="co-notes">' + escapeHtml(d.notes) + '</textarea></div>' +
+      '<div class="field"><label for="co-tags">Tags (comma separated)</label>' +
+        '<input type="text" id="co-tags" value="' + attr(d.tags) + '" list="tag-list"></div>' +
+      '<div class="check-row">' +
+        '<label><input type="checkbox" id="co-favorite"' + (d.favorite ? ' checked' : '') + '> Favourite</label>' +
+        '<label><input type="checkbox" id="co-watch"' + (d.watch ? ' checked' : '') + '> Watch for openings</label>' +
+      '</div>' +
+      '<h4>Custom fields</h4>' +
+      '<p class="hint">Employer-specific facts a case file should not have to repeat &mdash; a pay grade scheme, ' +
+        'a requisition format, an internal recruiter.</p>' +
+      customFieldsEditorHtml(d.fields, 'company') +
+      (isEdit
+        ? '<h4>Case files at this employer</h4>' + (cases.length
+            ? '<div class="co-cases">' + cases.map(function (c) {
+                return '<button class="icon-btn" data-action="goto-case" data-id="' + attr(c.id) + '">' +
+                  escapeHtml(c.title) + ' &#8594;</button>';
+              }).join('') + '</div>'
+            : '<p class="hint">No case files point at this employer yet.</p>')
+        : '') +
+      '<div id="co-error" class="error-text" style="display:none;"></div>' +
+      '<div class="form-actions">' +
+        '<button class="btn ghost small" data-action="company-cancel">' + (isEdit ? 'Back to employers' : 'Cancel') + '</button>' +
+        '<button class="btn small" data-action="company-save">' + (isEdit ? 'Save changes' : 'Add employer') + '</button>' +
+      '</div>';
+  }
+
+  function renderCompanyPanel() {
+    $('company-panel').style.display = 'block';
+    if (ui.companyDraft) renderCompanyForm(); else renderCompanyList();
+  }
+
+  function openCompany(id) {
+    var co = id ? Store.findCompany(id) : null;
+    if (id && !co) return;
+    if (ui.panel !== 'company') closePanels();
+    ui.panel = 'company';
+    ui.editingCompanyId = co ? co.id : null;
+    ui.companyDraft = co ? companyFromRecord(co) : blankCompany();
+    renderCompanyPanel();
+    $('company-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function saveCompanyForm() {
+    readCompanyForm();
+    var d = ui.companyDraft;
+    var err = $('co-error');
+    if (!d.name.trim()) {
+      err.textContent = 'Give the employer a name first.';
+      err.style.display = 'block';
+      return;
+    }
+    try {
+      Store.upsertCompany({
+        name: d.name,
+        aliases: splitList(d.aliases),
+        industry: d.industry,
+        subIndustry: d.subIndustry,
+        website: d.website,
+        careersUrl: d.careersUrl,
+        headquarters: d.headquarters,
+        locations: splitList(d.locations),
+        description: d.description,
+        size: d.size,
+        companyType: d.companyType,
+        notes: d.notes,
+        cultureNotes: d.cultureNotes,
+        benefitsNotes: d.benefitsNotes,
+        compensationNotes: d.compensationNotes,
+        hiringNotes: d.hiringNotes,
+        tags: splitList(d.tags),
+        fields: d.fields.filter(function (f) { return f.label.trim(); }),
+        favorite: d.favorite,
+        watch: d.watch
+      }, ui.editingCompanyId);
+    } catch (e) {
+      err.textContent = e.message;
+      err.style.display = 'block';
+      return;
+    }
+    ui.companyDraft = null;
+    ui.editingCompanyId = null;
+    renderCompanyPanel();
   }
 
   /* ---------- resume panel ---------- */
@@ -799,14 +1251,25 @@
 
   /* ---------- panels ---------- */
 
+  var PANEL_NODE = {
+    'case': 'form-panel',
+    company: 'company-panel',
+    resume: 'resume-panel',
+    sync: 'sync-panel',
+    profile: 'profile-panel'
+  };
+
   function closePanels() {
-    ['form-panel', 'resume-panel', 'sync-panel', 'profile-panel'].forEach(function (id) {
-      $(id).style.display = 'none';
-      $(id).innerHTML = '';
+    Object.keys(PANEL_NODE).forEach(function (name) {
+      var node = $(PANEL_NODE[name]);
+      node.style.display = 'none';
+      node.innerHTML = '';
     });
     ui.panel = null;
     ui.editingCaseId = null;
     ui.caseDraft = null;
+    ui.editingCompanyId = null;
+    ui.companyDraft = null;
   }
 
   function openPanel(name) {
@@ -814,11 +1277,11 @@
     closePanels();
     if (wasOpen) return;
     ui.panel = name;
+    if (name === 'company') renderCompanyPanel();
     if (name === 'resume') renderResumePanel();
     if (name === 'sync') renderSyncPanel();
     if (name === 'profile') renderProfilePanel();
-    var node = $(name === 'resume' ? 'resume-panel' : name === 'sync' ? 'sync-panel' : 'profile-panel');
-    node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $(PANEL_NODE[name]).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /* ---------- printing ---------- */
@@ -929,6 +1392,71 @@
       if (!c) return;
       if (!confirm('Delete the case file for ' + c.title + (c.company ? ' at ' + c.company : '') + '? This cannot be undone.')) return;
       Store.deleteCase(t.dataset.id);
+    },
+
+    'companies-open': function () { openPanel('company'); },
+    'company-close': function () { closePanels(); },
+    'company-open': function (t) { openCompany(t.dataset.id); },
+    'company-edit': function (t) { openCompany(t.dataset.id); },
+    'company-new': function () {
+      ui.editingCompanyId = null;
+      ui.companyDraft = blankCompany();
+      renderCompanyPanel();
+    },
+    'company-cancel': function () {
+      ui.editingCompanyId = null;
+      ui.companyDraft = null;
+      renderCompanyPanel();
+    },
+    'company-save': function () { saveCompanyForm(); },
+    'company-delete': function (t) {
+      var co = Store.findCompany(t.dataset.id);
+      if (!co) return;
+      var n = Store.casesForCompany(co.id).length;
+      if (!confirm('Delete the employer record for ' + co.name + '?\n\n' +
+        'The research on this record is lost. ' +
+        (n ? 'Its ' + plural(n, 'case file', 'case files') + ' stay on the board and keep the name “' +
+             co.name + '” — they simply stop being linked.'
+           : 'No case files point at it.'))) return;
+      Store.deleteCompany(co.id);
+      ui.editingCompanyId = null;
+      ui.companyDraft = null;
+      renderCompanyPanel();
+    },
+    'company-field-add': function () {
+      readCompanyForm();
+      ui.companyDraft.fields.push(blankField());
+      renderCompanyForm();
+    },
+    'company-field-remove': function (t) {
+      readCompanyForm();
+      ui.companyDraft.fields.splice(Number(t.dataset.index), 1);
+      renderCompanyForm();
+    },
+
+    'case-field-add': function () {
+      readCaseForm();
+      ui.caseDraft.fields.push(blankField());
+      renderCaseForm();
+      var rows = document.querySelectorAll('#case-fields .cf-label');
+      if (rows.length) rows[rows.length - 1].focus();
+    },
+    'case-field-remove': function (t) {
+      readCaseForm();
+      ui.caseDraft.fields.splice(Number(t.dataset.index), 1);
+      renderCaseForm();
+    },
+    'case-section-add': function () {
+      readCaseForm();
+      ui.caseDraft.sections.push(blankSection());
+      renderCaseForm();
+      var rows = document.querySelectorAll('#case-sections .cs-title');
+      if (rows.length) rows[rows.length - 1].focus();
+    },
+    'case-section-remove': function (t) {
+      readCaseForm();
+      ui.caseDraft.sections.splice(Number(t.dataset.index), 1);
+      renderCaseForm();
     },
 
     'fit-add': function () {
@@ -1114,6 +1642,17 @@
     document.addEventListener('change', function (e) {
       var target = e.target.closest('[data-change]');
       if (!target) return;
+      // Changing a field's type swaps the input control, so the form re-renders.
+      if (target.dataset.change === 'cf-type') {
+        if (target.dataset.owner === 'company') {
+          readCompanyForm();
+          renderCompanyForm();
+        } else {
+          readCaseForm();
+          renderCaseForm();
+        }
+        return;
+      }
       if (target.dataset.change === 'case-stage') {
         var id = target.dataset.id;
         var c = Store.findCase(id);

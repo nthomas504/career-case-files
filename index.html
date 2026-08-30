@@ -68,6 +68,7 @@
   <div class="result-count" id="result-count"></div>
 
   <div id="form-panel" class="panel-box no-print" style="display:none;"></div>
+  <div id="company-panel" class="panel-box no-print" style="display:none;"></div>
   <div id="resume-panel" class="panel-box no-print" style="display:none;"></div>
   <div id="sync-panel" class="panel-box no-print" style="display:none;"></div>
   <div id="profile-panel" class="panel-box no-print" style="display:none;"></div>
@@ -78,6 +79,7 @@
     <div class="sync-status" id="sync-status"></div>
     <div>
       <button data-action="resume-open">resume</button> ·
+      <button data-action="companies-open">employers</button> ·
       <button data-action="sync-open">sync</button> ·
       <button data-action="print-board">print board</button> ·
       <button data-action="export">export</button> ·
@@ -91,6 +93,9 @@
 
 <datalist id="company-list"></datalist>
 <datalist id="industry-list"></datalist>
+<datalist id="company-type-list"></datalist>
+<datalist id="field-label-list"></datalist>
+<datalist id="tag-list"></datalist>
 
 <script src="seed.js"></script>
 <script src="store.js"></script>

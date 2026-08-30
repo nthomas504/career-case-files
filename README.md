@@ -30,6 +30,8 @@ Deployed the same way it always was — push to GitHub Pages and the folder is t
 | `store.js` | Data model, migration from v0, localStorage, sync client. No DOM. |
 | `app.js` | All rendering and event handling. Reads and writes through `Store`. |
 | `worker/` | Optional Cloudflare Worker for cross-device sync. Not needed to run the app. |
+| `docs/` | [`AI_DISCOVERY_ARCHITECTURE.md`](docs/AI_DISCOVERY_ARCHITECTURE.md) — the plan for turning the board into a discovery engine. |
+| `test/` | Node tests for the data layer. |
 
 v0 was one 1,261-line HTML file. v1 is roughly twice the size, so it is split — but still with no
 build step, so the constraint that made the single file attractive is intact.
@@ -51,6 +53,42 @@ build step, so the constraint that made the single file attractive is intact.
 - **Print and export.** Print the whole board or one case file (the rest are hidden, and every
   collapsed section is opened first). JSON export/import, with import offering merge or replace.
 - **Cross-device sync.** Optional. See below.
+
+## What v2 added
+
+Groundwork for AI-assisted discovery. The plan of record is
+[`docs/AI_DISCOVERY_ARCHITECTURE.md`](docs/AI_DISCOVERY_ARCHITECTURE.md); this is what is
+built so far.
+
+- **Employers are records, not strings.** An employer used to be a word typed on a case file,
+  which meant `PNC`, `PNC Bank` and `PNC Financial Services` were three employers and there was
+  nowhere to put research. Now each one is a record with a careers link, hiring, compensation,
+  benefits and culture notes, aliases, locations, tags and its own custom fields. The
+  **employers** panel in the footer lists them; a case file's employer name is a link straight
+  into the record.
+
+  Renaming an employer updates every case file that points at it. Deleting the record deletes
+  the research and nothing else — the case files stay, and keep the employer name they had.
+
+- **Case files carry whatever a role actually needs.** Custom fields (short text, paragraph,
+  number, date, link, choice, yes/no), custom sections and tags, all per case file. An AML file
+  can carry a monitoring platform and an investigation caseload where a mortgage file carries an
+  NMLS flag and a production goal, without either shape being wired into the app. Search covers
+  all of it.
+
+  Reusing a field name across case files registers it once in a shared library, so the board
+  can later answer "how many of these roles actually want CAMS?" rather than just showing it.
+
+- **Provenance is in the model.** Every custom field and section records where its value came
+  from — you, the posting, the resume, a cited external source, or an AI inference or
+  suggestion. Anything the app produced is badged; what you typed is not. Nothing writes a
+  non-`user` origin yet, which is the point: the display rule exists before the thing it
+  governs.
+
+Your existing board migrates on first load: employers become records, case files link to them,
+and nothing on a case file is changed or removed. The migration derives ids from the employer
+name rather than a clock, so two devices that migrate the same board independently produce the
+same result.
 
 ## Sync
 
@@ -84,6 +122,16 @@ happily synced.
 ## Tests
 
 ```bash
+node test/store.mjs
+```
+
+39 checks over the data layer, loading `store.js` and `seed.js` into a `vm` context with a fake
+`localStorage`. Covers the company migration — that it is deterministic, idempotent and loses
+nothing off a case file — company records, custom fields, sections, tags and provenance, plus a
+regression pass over the v1 behaviour those changes run through: resume citations and their
+garbage collection, arc unlinking, stage tracking, filters and export/import.
+
+```bash
 node worker/test/contract.mjs
 ```
 
@@ -91,7 +139,7 @@ node worker/test/contract.mjs
 and that the raw key is never used as a storage key. Runs against an in-memory KV — no network,
 no deploy, no Wrangler.
 
-The app itself has no test suite; it was verified by driving the real page.
+The UI has no test suite; it is verified by driving the real page.
 
 ## Decisions worth knowing
 
@@ -101,7 +149,13 @@ The app itself has no test suite; it was verified by driving the real page.
   device keeps its own local copy regardless.
 - **Fit citations are manual.** Open question 3 in the brief asked whether resume matching should
   be automated. It is not. Ticking the resume lines that back a point takes a few seconds and
-  keeps the reasoning yours.
+  keeps the reasoning yours. When AI does propose matches, it will propose *these* — a fit point
+  that cites nothing is an assertion, and the whole premise is that assertions point at
+  something real.
+- **The employer name stays on the case file.** `companyId` is the identity; `company` is still
+  the label, kept equal to the record's name. The redundancy is deliberate: every read path —
+  search, filters, export, print — keeps working untouched, an unlinked case file still shows
+  its employer, and an export opened by an older build still reads.
 - **No history or versioning.** Open question 4. A case file holds its current assessment only.
   Adding history later is a schema addition, not a rewrite.
 - **Tenant-shaped, single-user.** The document is one object, so a second person would be a

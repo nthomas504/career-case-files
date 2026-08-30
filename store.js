@@ -12,7 +12,7 @@
 var Store = (function () {
   'use strict';
 
-  var SCHEMA = 2;
+  var SCHEMA = 3;
   var DOC_KEY = 'career-case-files:doc';
   var SYNC_KEY = 'career-case-files:sync';
   var LEGACY_CASES_KEY = 'career-case-files';
@@ -56,6 +56,55 @@ var Store = (function () {
     none: 'Not held'
   };
 
+  var COMPANY_TYPES = [
+    'Bank',
+    'Credit union',
+    'Wealth & asset management',
+    'Insurance',
+    'Fintech',
+    'Payments',
+    'Brokerage',
+    'Consulting',
+    'Government / public sector',
+    'Non-profit',
+    'Technology',
+    'Media & communications',
+    'Other'
+  ];
+
+  /* Custom fields are the mechanism that keeps a job case file from being
+     bank-shaped. An AML file wants a monitoring platform and a caseload; an MLO
+     file wants an NMLS flag and a production goal; a developer file wants a
+     stack. `type` only picks the input control and the display — the value is
+     always stored as a string, so a "number" field holding "~$85k–$95k" is a
+     feature rather than a validation failure. */
+  var FIELD_TYPES = ['text', 'longtext', 'number', 'date', 'url', 'select', 'boolean'];
+  var FIELD_TYPE_LABEL = {
+    text: 'Short text',
+    longtext: 'Paragraph',
+    number: 'Number',
+    date: 'Date',
+    url: 'Link',
+    select: 'Choice',
+    boolean: 'Yes / no'
+  };
+  var FIELD_SCOPES = ['job', 'company'];
+
+  /* Where a stored value came from. docs/AI_DISCOVERY_ARCHITECTURE.md §14: what
+     the AI writes is never displayed as though the user wrote it. `user` renders
+     as no badge at all — your own writing needs no label. */
+  var ORIGINS = ['user', 'posting', 'resume', 'external', 'ai-inference', 'ai-recommendation'];
+  var ORIGIN_LABEL = {
+    user: '',
+    posting: 'From posting',
+    resume: 'From resume',
+    external: 'Sourced',
+    'ai-inference': 'AI inference',
+    'ai-recommendation': 'AI suggestion'
+  };
+  var CONFIDENCE = ['', 'high', 'medium', 'low'];
+  var SOURCE_TYPES = ['posting', 'employer-site', 'filing', 'news', 'aggregator', 'user'];
+
   var doc = null;
   var listeners = [];
   var pushTimer = null;
@@ -84,6 +133,32 @@ var Store = (function () {
 
   function slug(s) {
     return str(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  }
+
+  /* Trim, drop blanks, drop case-insensitive duplicates, keep order. Used for
+     every free-form list: tags, aliases, locations, select options. */
+  function strList(v) {
+    if (!Array.isArray(v)) return [];
+    var seen = {};
+    var out = [];
+    v.forEach(function (item) {
+      var s = str(item).trim();
+      if (!s) return;
+      var k = s.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push(s);
+    });
+    return out;
+  }
+
+  function dedupeById(list) {
+    var seen = {};
+    return list.filter(function (item) {
+      if (!item || seen[item.id]) return false;
+      seen[item.id] = true;
+      return true;
+    });
   }
 
   function newId(prefix, label) {
@@ -119,6 +194,149 @@ var Store = (function () {
     }).filter(function (f) { return f && f.text; });
   }
 
+  function normalizeProvenance(p) {
+    p = (p && typeof p === 'object') ? p : {};
+    var origin = oneOf(str(p.origin), ORIGINS, 'user');
+    return {
+      origin: origin,
+      confidence: oneOf(str(p.confidence), CONFIDENCE, ''),
+      // An "external" claim without a source is not a claim. Anything the model
+      // inferred never carries one, so it can never be rendered as sourced fact.
+      sourceId: origin === 'external' ? str(p.sourceId) : '',
+      model: str(p.model),
+      generatedAt: str(p.generatedAt),
+      note: str(p.note)
+    };
+  }
+
+  function normalizeCustomField(f) {
+    if (!f || typeof f !== 'object') return null;
+    var label = str(f.label).trim();
+    if (!label) return null;
+    return {
+      id: str(f.id) || newId('fld', label),
+      defId: str(f.defId) || '',
+      label: label,
+      type: oneOf(str(f.type), FIELD_TYPES, 'text'),
+      value: str(f.value),
+      section: str(f.section).trim(),
+      options: strList(f.options),
+      provenance: normalizeProvenance(f.provenance)
+    };
+  }
+
+  function normalizeCustomSection(s) {
+    if (!s || typeof s !== 'object') return null;
+    var title = str(s.title).trim();
+    if (!title) return null;
+    return {
+      id: str(s.id) || newId('sec', title),
+      title: title,
+      body: str(s.body),
+      provenance: normalizeProvenance(s.provenance)
+    };
+  }
+
+  /* Definition ids are derived from the label, so the same field added by hand
+     on eleven mortgage files collapses to one definition — which is what makes
+     "which roles actually want CAMS?" a question the board can answer. */
+  function fieldDefId(label, scope) {
+    var s = slug(label);
+    return s ? 'fd-' + scope + '-' + s : '';
+  }
+
+  function normalizeFieldDef(d) {
+    if (!d || typeof d !== 'object') return null;
+    var label = str(d.label).trim();
+    if (!label) return null;
+    var scope = oneOf(str(d.scope), FIELD_SCOPES, 'job');
+    return {
+      id: str(d.id) || fieldDefId(label, scope),
+      label: label,
+      type: oneOf(str(d.type), FIELD_TYPES, 'text'),
+      section: str(d.section).trim(),
+      options: strList(d.options),
+      scope: scope,
+      createdAt: str(d.createdAt)
+    };
+  }
+
+  function normalizeSource(s) {
+    if (!s || typeof s !== 'object') return null;
+    var url = str(s.url).trim();
+    var title = str(s.title).trim();
+    if (!url && !title) return null;
+    return {
+      id: str(s.id) || newId('src', title || 'source'),
+      url: url,
+      title: title,
+      publisher: str(s.publisher).trim(),
+      retrievedAt: str(s.retrievedAt),
+      publishedAt: str(s.publishedAt),
+      sourceType: oneOf(str(s.sourceType), SOURCE_TYPES, 'user')
+    };
+  }
+
+  function companyIdFor(name) {
+    var s = slug(name);
+    return s ? 'co-' + s : '';
+  }
+
+  function normalizeCompany(c) {
+    if (!c || typeof c !== 'object') return null;
+    var name = str(c.name).trim();
+    if (!name) return null;
+    var research = (c.aiResearch && typeof c.aiResearch === 'object') ? c.aiResearch : {};
+    var match = (c.aiMatch && typeof c.aiMatch === 'object') ? c.aiMatch : {};
+    var tmpl = (c.jobTemplate && typeof c.jobTemplate === 'object') ? c.jobTemplate : {};
+    return {
+      id: str(c.id) || companyIdFor(name),
+      name: name,
+      aliases: strList(c.aliases),
+      industry: str(c.industry).trim(),
+      subIndustry: str(c.subIndustry).trim(),
+      website: str(c.website).trim(),
+      careersUrl: str(c.careersUrl).trim(),
+      headquarters: str(c.headquarters).trim(),
+      locations: strList(c.locations),
+      description: str(c.description).trim(),
+      size: str(c.size).trim(),
+      companyType: str(c.companyType).trim(),
+      notes: str(c.notes),
+      cultureNotes: str(c.cultureNotes),
+      benefitsNotes: str(c.benefitsNotes),
+      compensationNotes: str(c.compensationNotes),
+      hiringNotes: str(c.hiringNotes),
+      tags: strList(c.tags),
+      fields: Array.isArray(c.fields) ? c.fields.map(normalizeCustomField).filter(Boolean) : [],
+      // Employer-specific job fields — a PNC file wants a pay grade and a line of
+      // business, a Capital One file wants a requisition id and a job family.
+      jobTemplate: { fieldDefs: strList(tmpl.fieldDefs) },
+      favorite: c.favorite === true,
+      watch: c.watch === true,
+      // Shaped now, filled in phase D. Holding the shape means an AI result can
+      // land without another schema bump and another migration.
+      aiResearch: {
+        summary: str(research.summary),
+        themes: strList(research.themes),
+        sources: strList(research.sources),
+        generatedAt: str(research.generatedAt),
+        model: str(research.model),
+        inputHash: str(research.inputHash)
+      },
+      aiMatch: {
+        bestRoles: strList(match.bestRoles),
+        arcFit: strList(match.arcFit),
+        reasons: strList(match.reasons),
+        generatedAt: str(match.generatedAt),
+        model: str(match.model),
+        inputHash: str(match.inputHash)
+      },
+      createdAt: str(c.createdAt),
+      updatedAt: str(c.updatedAt)
+    };
+  }
+
   function normalizeCase(c) {
     if (!c || typeof c !== 'object') return null;
     var title = str(c.title).trim();
@@ -128,6 +346,11 @@ var Store = (function () {
     return {
       id: str(c.id) || newId('case', title),
       title: title,
+      // `companyId` is the identity; `company` is the label, kept equal to the
+      // linked company's name so every v1 read path — search, filters, export,
+      // print — keeps working untouched, and an unlinked file still shows its
+      // employer. See docs/AI_DISCOVERY_ARCHITECTURE.md §7.
+      companyId: str(c.companyId) || null,
       company: str(c.company).trim(),
       industry: str(c.industry).trim(),
       location: str(c.location).trim(),
@@ -142,6 +365,9 @@ var Store = (function () {
       gaps: Array.isArray(c.gaps) ? c.gaps.map(str).map(function (g) { return g.trim(); }).filter(Boolean) : [],
       verdict: str(c.verdict).trim(),
       notes: str(c.notes),
+      tags: strList(c.tags),
+      fields: Array.isArray(c.fields) ? c.fields.map(normalizeCustomField).filter(Boolean) : [],
+      sections: Array.isArray(c.sections) ? c.sections.map(normalizeCustomSection).filter(Boolean) : [],
       dates: {
         researched: str(dates.researched),
         applied: str(dates.applied),
@@ -202,10 +428,96 @@ var Store = (function () {
     };
   }
 
+  /* ---------- company linking ----------
+     Deterministic and idempotent, both on purpose. Ids come from the name, not
+     from a clock or a random source, so two devices that migrate the same
+     document independently produce the same result — which matters, because
+     both of them will push it. See docs/AI_DISCOVERY_ARCHITECTURE.md §17. */
+
+  function companyInList(list, id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function companyByNameIn(list, name) {
+    var want = slug(name);
+    if (!want) return null;
+    for (var i = 0; i < list.length; i++) {
+      if (slug(list[i].name) === want) return list[i];
+      for (var j = 0; j < list[i].aliases.length; j++) {
+        if (slug(list[i].aliases[j]) === want) return list[i];
+      }
+    }
+    return null;
+  }
+
+  /* Give one case file a company record, creating it if this is the first case
+     file at that employer. Nothing on the case is removed — the employer name
+     and the industry stay exactly where v1 put them. */
+  function linkCaseCompany(d, c) {
+    if (c.companyId) return;
+    var name = str(c.company).trim();
+    if (!name) return;
+    var existing = companyByNameIn(d.companies, name);
+    if (!existing) {
+      var id = companyIdFor(name);
+      // A slug collision against a renamed company would silently merge two
+      // employers into one. Take a fresh id rather than do that.
+      if (!id || companyInList(d.companies, id)) id = newId('co', name);
+      existing = normalizeCompany({ id: id, name: name, industry: c.industry });
+      d.companies.push(existing);
+    } else if (!existing.industry && c.industry) {
+      existing.industry = str(c.industry).trim();
+    }
+    c.companyId = existing.id;
+  }
+
+  /* The denormalization contract, enforced on every read of the document:
+     a linked case shows its company's current name, and a companyId pointing at
+     a company that is gone is dropped while the name string stays. */
+  function reconcileCompanies(d) {
+    d.cases.forEach(function (c) {
+      if (!c.companyId) return;
+      var co = companyInList(d.companies, c.companyId);
+      if (co) c.company = co.name;
+      else c.companyId = null;
+    });
+  }
+
+  /* Every custom field label becomes a reusable definition, so the library
+     builds itself out of ordinary use rather than needing to be curated. */
+  function registerFieldDefs(d, fields, scope) {
+    fields.forEach(function (f) {
+      var id = f.defId || fieldDefId(f.label, scope);
+      if (!id) return;
+      f.defId = id;
+      var found = null;
+      for (var i = 0; i < d.fieldDefinitions.length; i++) {
+        if (d.fieldDefinitions[i].id === id) { found = d.fieldDefinitions[i]; break; }
+      }
+      if (!found) {
+        d.fieldDefinitions.push(normalizeFieldDef({
+          id: id, label: f.label, type: f.type, section: f.section,
+          options: f.options, scope: scope
+        }));
+      } else if (f.options.length && !found.options.length) {
+        found.options = f.options.slice();
+      }
+    });
+  }
+
+  function harvestFieldDefs(d) {
+    d.cases.forEach(function (c) { registerFieldDefs(d, c.fields, 'job'); });
+    d.companies.forEach(function (co) { registerFieldDefs(d, co.fields, 'company'); });
+  }
+
   function normalizeDoc(d) {
     d = (d && typeof d === 'object') ? d : {};
     var profile = (d.profile && typeof d.profile === 'object') ? d.profile : {};
-    return {
+    var incomingSchema = typeof d.schema === 'number' ? d.schema : 1;
+    var out = {
       schema: SCHEMA,
       rev: typeof d.rev === 'number' && d.rev >= 0 ? d.rev : 0,
       updatedAt: str(d.updatedAt) || null,
@@ -214,9 +526,24 @@ var Store = (function () {
         goal: str(profile.goal).trim() || 'Target: $200k+ within 10 years'
       },
       resume: normalizeResume(d.resume),
+      companies: Array.isArray(d.companies)
+        ? dedupeById(d.companies.map(normalizeCompany).filter(Boolean)) : [],
       cases: Array.isArray(d.cases) ? d.cases.map(normalizeCase).filter(Boolean) : [],
-      arcs: Array.isArray(d.arcs) ? d.arcs.map(normalizeArc).filter(Boolean) : []
+      arcs: Array.isArray(d.arcs) ? d.arcs.map(normalizeArc).filter(Boolean) : [],
+      fieldDefinitions: Array.isArray(d.fieldDefinitions)
+        ? dedupeById(d.fieldDefinitions.map(normalizeFieldDef).filter(Boolean)) : [],
+      sources: Array.isArray(d.sources)
+        ? dedupeById(d.sources.map(normalizeSource).filter(Boolean)) : []
     };
+
+    // Only documents written before companies existed get migrated. Running it
+    // on every load would resurrect a company the user has since deleted.
+    if (incomingSchema < 3) {
+      out.cases.forEach(function (c) { linkCaseCompany(out, c); });
+    }
+    reconcileCompanies(out);
+    harvestFieldDefs(out);
+    return out;
   }
 
   function seededDoc() {
@@ -287,7 +614,14 @@ var Store = (function () {
   function load() {
     var stored = readLocal(DOC_KEY);
     if (stored) {
+      var storedSchema = typeof stored.schema === 'number' ? stored.schema : 1;
       doc = normalizeDoc(stored);
+      // Write the migration down straight away, so it is not re-derived on every
+      // load and so nothing can push a document still claiming the old schema.
+      // `updatedAt` is left alone on purpose — a migration is not an edit, and
+      // touching it would make every device look like it had just changed
+      // something the moment it opened the app.
+      if (storedSchema < SCHEMA) writeLocal(DOC_KEY, doc);
     } else {
       var migrated = migrateLegacy();
       doc = migrated || seededDoc();
@@ -562,9 +896,30 @@ var Store = (function () {
     return null;
   }
 
+  /* Resolve a case file's employer to a company record, creating one the first
+     time an employer is typed in. The name string is then taken from the record,
+     so the two can never drift. */
+  function attachCompany(entry) {
+    if (entry.companyId) {
+      var linked = companyInList(doc.companies, entry.companyId);
+      if (linked) {
+        entry.company = linked.name;
+        return entry;
+      }
+      entry.companyId = null;
+    }
+    if (!entry.company) return entry;
+    linkCaseCompany(doc, entry);
+    var co = companyInList(doc.companies, entry.companyId);
+    if (co) entry.company = co.name;
+    return entry;
+  }
+
   function upsertCase(input, existingId) {
     var entry = normalizeCase(input);
     if (!entry) throw new Error('A case file needs a title.');
+    attachCompany(entry);
+    registerFieldDefs(doc, entry.fields, 'job');
     if (existingId) {
       entry.id = existingId;
       var i = doc.cases.findIndex(function (c) { return c.id === existingId; });
@@ -627,6 +982,57 @@ var Store = (function () {
     return null;
   }
 
+  /* ---------- companies ---------- */
+
+  function getCompanies() { return doc.companies; }
+
+  function findCompany(id) { return companyInList(doc.companies, id); }
+
+  function findCompanyByName(name) { return companyByNameIn(doc.companies, name); }
+
+  function upsertCompany(input, existingId) {
+    var entry = normalizeCompany(input);
+    if (!entry) throw new Error('A company needs a name.');
+    var clash = findCompanyByName(entry.name);
+    if (clash && clash.id !== existingId) {
+      throw new Error('“' + entry.name + '” is already on the board.');
+    }
+    entry.updatedAt = nowIso();
+    if (existingId) {
+      var i = doc.companies.findIndex(function (c) { return c.id === existingId; });
+      entry.id = existingId;
+      if (i > -1) {
+        entry.createdAt = doc.companies[i].createdAt || entry.createdAt;
+        doc.companies[i] = entry;
+      } else {
+        doc.companies.push(entry);
+      }
+    } else {
+      var id = companyIdFor(entry.name);
+      if (!id || findCompany(id)) id = newId('co', entry.name);
+      entry.id = id;
+      entry.createdAt = entry.createdAt || nowIso();
+      doc.companies.push(entry);
+    }
+    registerFieldDefs(doc, entry.fields, 'company');
+    // A rename has to reach the case files, or the label and the identity drift.
+    reconcileCompanies(doc);
+    persist();
+    return entry;
+  }
+
+  /* Deleting a company deletes the research, never the case files. Each one
+     keeps the employer name it always had and simply stops being linked. */
+  function deleteCompany(id) {
+    doc.companies = doc.companies.filter(function (c) { return c.id !== id; });
+    doc.cases.forEach(function (c) { if (c.companyId === id) c.companyId = null; });
+    persist();
+  }
+
+  function casesForCompany(id) {
+    return doc.cases.filter(function (c) { return c.companyId === id; });
+  }
+
   function saveResume(input) {
     doc.resume = normalizeResume(input);
     // Drop citations pointing at resume lines that no longer exist.
@@ -652,7 +1058,9 @@ var Store = (function () {
     var added = 0;
     (typeof SEED_CASES !== 'undefined' ? SEED_CASES : []).forEach(function (c) {
       if (!have[c.id]) {
-        doc.cases.push(normalizeCase(clone(c)));
+        var restored = attachCompany(normalizeCase(clone(c)));
+        registerFieldDefs(doc, restored.fields, 'job');
+        doc.cases.push(restored);
         added++;
       }
     });
@@ -687,13 +1095,28 @@ var Store = (function () {
   function importDoc(parsed, mode) {
     var incoming = normalizeDoc(parsed);
     if (mode === 'merge') {
+      // Companies first, so an imported case file links to the imported record
+      // rather than growing a second one under a slightly different name.
+      var haveCos = {};
+      doc.companies.forEach(function (co) { haveCos[co.id] = true; });
+      incoming.companies.forEach(function (co) {
+        if (!haveCos[co.id] && !findCompanyByName(co.name)) doc.companies.push(co);
+      });
       var have = {};
       doc.cases.forEach(function (c) { have[c.id] = true; });
-      incoming.cases.forEach(function (c) { if (!have[c.id]) doc.cases.push(c); });
+      incoming.cases.forEach(function (c) { if (!have[c.id]) doc.cases.push(attachCompany(c)); });
       var haveArcs = {};
       doc.arcs.forEach(function (a) { haveArcs[a.id] = true; });
       incoming.arcs.forEach(function (a) { if (!haveArcs[a.id]) doc.arcs.push(a); });
+      var haveDefs = {};
+      doc.fieldDefinitions.forEach(function (f) { haveDefs[f.id] = true; });
+      incoming.fieldDefinitions.forEach(function (f) { if (!haveDefs[f.id]) doc.fieldDefinitions.push(f); });
+      var haveSrc = {};
+      doc.sources.forEach(function (s) { haveSrc[s.id] = true; });
+      incoming.sources.forEach(function (s) { if (!haveSrc[s.id]) doc.sources.push(s); });
       if (!doc.resume.items.length) doc.resume = incoming.resume;
+      reconcileCompanies(doc);
+      harvestFieldDefs(doc);
     } else {
       var rev = doc.rev;
       doc = incoming;
@@ -708,6 +1131,43 @@ var Store = (function () {
     var seen = {};
     doc.cases.forEach(function (c) { if (c.company) seen[c.company] = true; });
     return Object.keys(seen).sort();
+  }
+
+  /* Every employer that has a record, whether or not a case file cites it yet.
+     `companies()` above stays case-derived on purpose: it feeds the board filter,
+     and an option that can never match anything is not a useful filter. */
+  function companyNames() {
+    var seen = {};
+    doc.companies.forEach(function (co) { seen[co.name] = true; });
+    doc.cases.forEach(function (c) { if (c.company) seen[c.company] = true; });
+    return Object.keys(seen).sort();
+  }
+
+  function companyUsage() {
+    var counts = {};
+    doc.cases.forEach(function (c) {
+      if (c.companyId) counts[c.companyId] = (counts[c.companyId] || 0) + 1;
+    });
+    return counts;
+  }
+
+  /* How many case files carry each custom field. The first real cross-case
+     question the board can answer, and the shape phase L's ROI view reads. */
+  function fieldDefinitionUsage() {
+    var counts = {};
+    function tally(fields) {
+      fields.forEach(function (f) {
+        if (f.defId) counts[f.defId] = (counts[f.defId] || 0) + 1;
+      });
+    }
+    doc.cases.forEach(function (c) { tally(c.fields); });
+    doc.companies.forEach(function (co) { tally(co.fields); });
+    return counts;
+  }
+
+  function getFieldDefinitions(scope) {
+    if (!scope) return doc.fieldDefinitions;
+    return doc.fieldDefinitions.filter(function (f) { return f.scope === scope; });
   }
 
   function industriesInUse() {
@@ -739,6 +1199,12 @@ var Store = (function () {
     RESUME_KIND_LABEL: RESUME_KIND_LABEL,
     CERT_STATUSES: CERT_STATUSES,
     CERT_STATUS_LABEL: CERT_STATUS_LABEL,
+    COMPANY_TYPES: COMPANY_TYPES,
+    FIELD_TYPES: FIELD_TYPES,
+    FIELD_TYPE_LABEL: FIELD_TYPE_LABEL,
+    ORIGINS: ORIGINS,
+    ORIGIN_LABEL: ORIGIN_LABEL,
+    CONFIDENCE: CONFIDENCE,
 
     load: load,
     onChange: onChange,
@@ -751,6 +1217,14 @@ var Store = (function () {
     getProfile: getProfile,
     findCase: findCase,
     findArc: findArc,
+
+    getCompanies: getCompanies,
+    findCompany: findCompany,
+    findCompanyByName: findCompanyByName,
+    upsertCompany: upsertCompany,
+    deleteCompany: deleteCompany,
+    casesForCompany: casesForCompany,
+    getFieldDefinitions: getFieldDefinitions,
 
     upsertCase: upsertCase,
     deleteCase: deleteCase,
@@ -766,6 +1240,9 @@ var Store = (function () {
     importDoc: importDoc,
 
     companies: companies,
+    companyNames: companyNames,
+    companyUsage: companyUsage,
+    fieldDefinitionUsage: fieldDefinitionUsage,
     industriesInUse: industriesInUse,
     resumeUsage: resumeUsage,
 
