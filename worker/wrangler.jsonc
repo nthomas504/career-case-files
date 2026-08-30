@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "career-case-files-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2025-08-01",
+  "observability": {
+    "enabled": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CASEFILES",
+      // Replace with the id printed by:
+      //   npx wrangler kv namespace create CASEFILES
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    // "*" lets any origin call the endpoint. The Bearer key is the actual
+    // credential, so this is not a hole on its own — but once the app has a
+    // fixed home, narrow it, e.g. "https://nthomas504.github.io".
+    "ALLOWED_ORIGIN": "*"
+  }
+}

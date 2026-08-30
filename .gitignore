@@ -1,0 +1,13 @@
+# Wrangler pulls these in under worker/ once you deploy.
+node_modules/
+.wrangler/
+.dev.vars
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local exports from the app's export button
+career-case-files-*.json

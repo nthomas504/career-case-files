@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Career case files</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E7DFC4;
+    --paper-card: #FAF7ED;
+    --ink: #20293A;
+    --ink-soft: #55606F;
+    --line: rgba(32,41,58,0.16);
+    --line-strong: rgba(32,41,58,0.32);
+    --teal: #2F6E68;
+    --teal-bg: #DEEBE8;
+    --amber: #9A6A12;
+    --amber-bg: #F1E4C4;
+    --brick: #8B3A3A;
+    --brick-bg: #F1DEDA;
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-body: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 32px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    padding: 40px 24px 80px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  .masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+  .masthead .meta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.6;
+  }
+  .subline {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin: 10px 0 24px;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .chip.active { background: var(--ink); color: var(--paper-card); border-color: var(--ink); }
+  .chip:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--ink); outline-offset: 2px;
+  }
+  button.btn {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    padding: 8px 14px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper-card);
+    cursor: pointer;
+  }
+  button.btn.ghost { background: transparent; color: var(--ink); }
+  button.btn.small { padding: 4px 10px; font-size: 11px; }
+  button.icon-btn {
+    background: none; border: none; cursor: pointer; color: var(--ink-soft);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.5px;
+    padding: 4px 6px; text-transform: uppercase;
+  }
+  button.icon-btn:hover { color: var(--ink); }
+
+  .arc-wrap { margin: 8px 0 34px; }
+  .arc-title {
+    font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--ink-soft); margin-bottom: 10px;
+  }
+  .arc-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; }
+  .arc-stage {
+    flex: 1 1 170px; min-width: 160px; background: var(--paper-card);
+    border: 1px solid var(--line-strong); border-radius: 4px; padding: 14px 16px;
+    display: flex; flex-direction: column;
+  }
+  .arc-arrow {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-soft); font-size: 18px; padding: 0 6px; flex: 0 0 auto;
+  }
+  .arc-timeframe {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px;
+  }
+  .arc-stage-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin: 0 0 6px; line-height: 1.3; }
+  .arc-comp { font-family: var(--font-mono); font-size: 13px; color: var(--teal); font-weight: 500; margin-bottom: 8px; }
+  .arc-desc { font-size: 12.5px; line-height: 1.5; color: var(--ink); margin: 0 0 8px; flex-grow: 1; }
+  .arc-link {
+    font-family: var(--font-mono); font-size: 10.5px; background: none; border: none;
+    color: var(--ink-soft); text-decoration: underline; cursor: pointer; padding: 0;
+    text-transform: uppercase; letter-spacing: 0.5px; align-self: flex-start;
+  }
+  .arc-link:hover { color: var(--ink); }
+  .arc-note { font-size: 11.5px; color: var(--ink-soft); margin-top: 10px; line-height: 1.5; }
+
+  .arc-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .arc-theme { font-size: 12.5px; font-style: italic; color: var(--ink-soft); margin: 8px 0 10px; }
+  .arc-item { border-top: 1px solid var(--line); padding: 9px 0; }
+  .arc-item:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .arc-item summary {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--ink); cursor: pointer; list-style: none;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .arc-item summary::-webkit-details-marker { display: none; }
+  .arc-item summary .chev { transition: transform 0.15s; font-family: var(--font-body); }
+  .arc-item[open] summary .chev { transform: rotate(180deg); }
+  .stage-row-mini {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 3px;
+    margin-bottom: 6px; font-size: 12.5px; background: #fff;
+  }
+  .stage-row-mini .srm-text { line-height: 1.4; }
+  .stage-row-mini .srm-text b { font-weight: 500; }
+  .custom-arc-card { margin-bottom: 8px; }
+
+  #board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+
+  .card {
+    background: var(--paper-card);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 20px 22px 18px;
+    position: relative;
+    box-shadow: 2px 3px 0 rgba(32,41,58,0.06);
+  }
+  .file-no {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 1px;
+  }
+  .card h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 21px;
+    margin: 2px 0 2px;
+  }
+  .card .subtitle {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin: 0 0 10px;
+  }
+  .stamp {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    padding: 3px 9px;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    transform: rotate(-2deg);
+    margin-bottom: 12px;
+  }
+  .stamp.ready { color: var(--teal); background: var(--teal-bg); }
+  .stamp.target { color: var(--amber); background: var(--amber-bg); }
+  .stamp.blocked { color: var(--brick); background: var(--brick-bg); }
+  .licenses-line {
+    font-size: 12px; color: var(--ink-soft); margin: 0 0 12px;
+    font-family: var(--font-mono); line-height: 1.5;
+  }
+
+  details {
+    border-top: 1px solid var(--line);
+    padding: 9px 0;
+  }
+  details:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  summary {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary .chev { transition: transform 0.15s; font-family: var(--font-body); }
+  details[open] summary .chev { transform: rotate(180deg); }
+  .section-body { font-size: 14px; line-height: 1.65; color: var(--ink); margin-top: 8px; }
+  .section-body ul { margin: 0; padding-left: 18px; }
+  .section-body li { margin-bottom: 4px; }
+  .card-actions { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .panel-box {
+    background: var(--paper-card);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .panel-box h3 { font-family: var(--font-display); font-size: 18px; margin: 0 0 14px; font-weight: 600; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 5px;
+  }
+  input[type="text"], textarea, select {
+    width: 100%;
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .hint { font-size: 12px; color: var(--ink-soft); margin-top: -6px; margin-bottom: 12px; }
+  .error-text { color: var(--brick); font-size: 12px; margin-top: 4px; }
+
+  footer.note {
+    margin-top: 30px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+  footer.note button { font-family: var(--font-mono); font-size: 11px; background: none; border: none; text-decoration: underline; cursor: pointer; color: var(--ink-soft); padding: 0; }
+
+  @media (max-width: 520px) {
+    .field-row { grid-template-columns: 1fr; }
+    .masthead { flex-direction: column; align-items: flex-start; }
+    .masthead .meta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <h1>Career case files &mdash; PNC arc</h1>
+    <div class="meta" id="meta-line">PNC pathways &mdash; N open files</div>
+  </div>
+  <div class="subline">Target: $200k+ within 10 years, staying inside PNC</div>
+
+  <div class="arc-wrap">
+    <div class="arc-tabs" id="arc-tabs">
+      <button class="chip active" data-arctab="suggested">Suggested arcs</button>
+      <button class="chip" data-arctab="custom">My arcs</button>
+    </div>
+
+    <div id="arc-panel-suggested">
+      <div id="suggested-arcs-list"></div>
+      <p class="arc-note">Illustrative, built from publicly reported PNC pay data (Glassdoor, Payscale, Indeed) and the case files below. Stages linked to a researched case file are grounded in that research; senior/later stages beyond what\u2019s been researched are reasonable extrapolations, not individually verified. Not a guarantee \u2014 actual timeline and comp depend on market, performance and internal promotion decisions.</p>
+    </div>
+
+    <div id="arc-panel-custom" style="display:none;">
+      <div id="custom-arc-form-wrap"></div>
+      <div id="custom-arcs-list"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters" id="filters">
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="ready">Ready now</button>
+      <button class="chip" data-filter="target">Target</button>
+      <button class="chip" data-filter="blocked">Blocked</button>
+    </div>
+    <button class="btn" id="add-btn">+ New case</button>
+  </div>
+
+  <div id="form-panel" class="panel-box" style="display:none;"></div>
+
+  <div id="board"></div>
+
+  <footer class="note">
+    Stored in this browser on this device &middot; <button id="reset-btn">reset to defaults</button>
+  </footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'career-case-files';
+
+const SEED = [
+  {
+    id: 'strategy-planning-advisor',
+    title: 'Strategy & Planning Advisor',
+    subtitle: 'Enterprise Change Office \u2014 Pittsburgh / Cleveland / Columbus / Dallas',
+    tone: 'blocked',
+    stamp: 'Relocation required',
+    licenses: 'No required certifications or licenses',
+    overview: 'Enterprise-level strategy role inside PNC\u2019s Change Office, coordinating portfolio prioritization and execution for senior leadership.',
+    fit: [
+      'UHC documentation modernization and data governance transfer directly to portfolio traceability',
+      'Strong presentation and stakeholder communication background',
+      'Already internal at PNC; bachelor\u2019s degree requirement met'
+    ],
+    gaps: [
+      'All four office locations are outside Maryland',
+      'Resume currently framed for compliance, not strategy',
+      'No portfolio-management title on record'
+    ],
+    verdict: 'Strong process and communication fit, blocked by location unless relocation is on the table.'
+  },
+  {
+    id: 'closely-held-business-advisor-iii',
+    title: 'Closely Held Business Advisor III',
+    subtitle: 'PNC Private Bank \u2014 flexible across footprint, MD opening exists',
+    tone: 'target',
+    stamp: 'Long-term target',
+    licenses: 'No formal requirement; J.D. or equivalent fiduciary/estate-planning background preferred',
+    overview: 'Evaluates and manages closely-held business assets inside trust and investment accounts. A Windsor Mill, MD posting has appeared for this role.',
+    fit: [
+      'CIP, BSA/AML and OFAC background maps to asset compliance reviews',
+      'UHC reporting discipline supports recurring asset monitoring',
+      'Internal candidate, aligned with a wealth-management direction'
+    ],
+    gaps: [
+      'No trust, estate or fiduciary experience \u2014 the core of the role',
+      'No CTFA, CFP or J.D.',
+      '\u201cIII\u201d level typically assumes prior fiduciary background'
+    ],
+    verdict: 'Right industry, wrong entry point. Build toward it through a lower-tier fiduciary role or a CTFA first.'
+  },
+  {
+    id: 'financial-advisor-wealth-management',
+    title: 'Financial Advisor',
+    subtitle: 'PNC Wealth Management \u2014 branch-based, recurring MD openings',
+    tone: 'target',
+    stamp: 'License gap only',
+    licenses: 'FINRA Series 7 and 66 (or 63/65) required; Life & Health Insurance required',
+    overview: 'Branch-based wealth advisor role managing an assigned book of business, built on referrals from branch partners \u2014 exactly the pipeline you already sit inside as a Branch Banker.',
+    fit: [
+      'Already inside the referral pipeline this role draws from',
+      'Client relationship and communication strengths match the role\u2019s core skills directly',
+      'FINRA SIE (scheduled Sept 2026) is the standard first step toward the required licenses',
+      'Recurring MD branch postings (Westminster, Prince Frederick, Easton, Ocean City) \u2014 no relocation needed'
+    ],
+    gaps: [
+      'FINRA Series 7 and 66 (or 63/65) required \u2014 SIE alone doesn\u2019t satisfy this',
+      'Life and Health Insurance license required \u2014 not yet held',
+      'Preferred skills lean toward prospecting and book-of-business growth, not yet reflected on your resume'
+    ],
+    verdict: 'The closest fit found so far \u2014 local, internal, and built on relationships you already have. Worth asking your manager whether PNC sponsors Series 7/66 study after the SIE.'
+  },
+  {
+    id: 'banking-advisor-iii',
+    title: 'Banking Advisor III',
+    subtitle: 'PNC Private Bank \u2014 Bethesda, MD option',
+    tone: 'target',
+    stamp: 'HNW experience gap',
+    licenses: 'No specific certification named; NMLS registration required for MLO-tagged postings',
+    overview: 'Private Bank role advising high-net-worth clients on credit and cash management, selling AMG banking products, and growing an owned book of business.',
+    fit: [
+      'HELOC selling is direct credit-product origination experience \u2014 your closest skill match yet',
+      'Compliance background (CIP, BSA/AML) covers the regulatory half of the role directly',
+      'Client relationship and sales-negotiating strengths match the role\u2019s competencies',
+      'Bethesda, MD posting is a realistic commute \u2014 no relocation needed'
+    ],
+    gaps: [
+      '5+ years "industry-relevant" experience is ambiguous \u2014 worth clarifying whether banking-specific tenure counts more than total years',
+      'High-net-worth clientele is a step up from retail branch banking, not just a title change',
+      'Some postings (Bethesda included) want MLO/NMLS registration \u2014 confirm whether your HELOC authority already covers this'
+    ],
+    verdict: 'Best raw skill overlap of the roles researched so far. The open questions are about how PNC reads your tenure and whether you can show HNW-level client handling, not a fundamental skills gap.'
+  },
+  {
+    id: 'relationship-manager-i',
+    title: 'Relationship Manager I',
+    subtitle: 'PNC Business Banking \u2014 Charlotte Hall, MD option, posts frequently',
+    tone: 'ready',
+    stamp: 'Strongest near-term fit',
+    licenses: 'No required certifications or licenses',
+    overview: 'Entry-tier relationship manager role for small-business clients, managing a book of business under a higher degree of supervision than more senior RM roles.',
+    fit: [
+      'HELOC origination, negotiation and documentation directly overlaps with the role\u2019s credit-product work',
+      'Small-business clients, not HNW \u2014 a natural step from retail branch banking rather than a leap',
+      '"Higher degree of supervision" framing matches your actual current stage',
+      'Compliance and risk background maps directly onto regulatory/credit risk mitigation duties',
+      'Posts constantly across PNC\u2019s footprint \u2014 far more often than the other roles researched'
+    ],
+    gaps: [
+      'No book-of-business ownership with sales goals yet \u2014 HELOC selling is product-specific, not full portfolio growth',
+      'Shift from documentation-heavy branch work toward active prospecting and business development',
+      '"Certifications often desired" is unspecified \u2014 worth asking a recruiter directly'
+    ],
+    verdict: 'The most realistic near-term move of the roles researched so far \u2014 sized for where you actually are, not where you\u2019d need to stretch to.'
+  },
+  {
+    id: 'relationship-banker-business-specialist',
+    title: 'Relationship Banker Business Specialist',
+    subtitle: 'PNC Retail Branch \u2014 Leisure World, Silver Spring, MD (confirmed posting)',
+    tone: 'blocked',
+    stamp: 'Possible step back',
+    licenses: 'No required certifications; subject to CFPB-related background checks',
+    overview: 'Client-experience and lobby-engagement role that generates referrals for the Branch Manager and Business Banker to close, rather than closing deals directly. This specific posting serves the Leisure World retirement community \u2014 likely more deposit/estate-adjacent conversations, less lending volume than a typical branch.',
+    fit: [
+      'Plays directly to communication and client-experience strengths',
+      'Compliance background exceeds what the role\u2019s risk-adherence duties require',
+      'Confirmed posting in Silver Spring, MD \u2014 closer than the Ellicott City listing found earlier, no licensing gap'
+    ],
+    gaps: [
+      'Typical experience bar is under 1 year \u2014 an entry tier, not a step up',
+      'Base salary band ($53k\u2013$76k) reads below where a Branch Banker likely already sits',
+      'Generates referrals for others to close rather than originating and closing credit deals yourself'
+    ],
+    verdict: 'Reads as a lateral move at best, possibly a step down from your current seat. Now confirmed close to home at Leisure World \u2014 worth being honest about whether proximity or career progression is the actual goal with this one.'
+  },
+  {
+    id: 'sales-assistant-wealth-management',
+    title: 'Sales Assistant',
+    subtitle: 'PNC Wealth Management \u2014 Eastern Maryland Market option',
+    tone: 'blocked',
+    stamp: 'Below current level',
+    licenses: 'No required certifications or licenses (a separate \u2018Licensed\u2019 version elsewhere requires FINRA Series 7/63)',
+    overview: 'Support role providing sales, service and execution support for advisors\u2019 client relationships \u2014 documentation, compliance processing, and servicing escalation, not a book of business of your own.',
+    fit: [
+      'Documentation accuracy and compliance verification closely match your current CIP work',
+      'Client point-of-contact and communication duties fit your relationship strengths',
+      'Eastern Maryland Market listing exists \u2014 no relocation needed'
+    ],
+    gaps: [
+      'Support/back-office tier, not an advisor or relationship-owner role',
+      'Likely sits below your current Branch Banker level administratively',
+      'A separate "Licensed" version of this role exists elsewhere at PNC requiring Series 7/63 \u2014 confirm which flavor any specific posting is'
+    ],
+    verdict: 'Could be a deliberate foot-in-the-door move into PNC Wealth Management while you finish licensing \u2014 or just a lateral move. Worth being clear on which before pursuing it.'
+  },
+  {
+    id: 'client-community-relations-specialist',
+    title: 'Client and Community Relations Specialist',
+    subtitle: 'PNC Regional President\u2019s office \u2014 recurs in most markets, MD not confirmed',
+    tone: 'target',
+    stamp: 'Different track entirely',
+    licenses: 'No required certifications or licenses',
+    overview: 'Brand, community and philanthropy role: event planning, sponsorship activation, PNC Foundation grants, and communications/reporting for the Regional President\u2019s office.',
+    fit: [
+      'Journalism degree is a direct match \u2014 the role runs on writing and reporting, not adjacent "communication skills"',
+      'Half Note Lounge operations and multi-platform brand communications experience finally has direct relevance',
+      'Compliance and reporting discipline transfers to campaign tracking, budgeting and Corporate Ethics coordination',
+      'Lowest qualification bar reviewed so far \u2014 2+ years, no licensing'
+    ],
+    gaps: [
+      'A full pivot off the wealth-management ladder, not a next rung on it \u2014 worth being clear-eyed this is a different bet',
+      'No direct event-planning, sponsorship or grant-making experience on record',
+      'Some markets attach evening/weekend events and regional travel \u2014 a real change from your fixed 9-5 M-F schedule',
+      'No confirmed Maryland posting found yet, though the role recurs in most regional markets'
+    ],
+    verdict: 'Your strongest values-fit yet on paper \u2014 finally uses the journalism background directly \u2014 but it\u2019s a genuine fork away from the path the other roles have been building toward, not a step along it.'
+  },
+  {
+    id: 'commercial-credit-expert',
+    title: 'Commercial Credit Expert',
+    subtitle: 'PNC Independent Risk Management \u2014 Central Credit Products Group, Washington DC option',
+    tone: 'blocked',
+    stamp: 'Not on current path',
+    licenses: 'No required certifications or licenses named; 8+ years Credit Officer experience is the real gate',
+    overview: 'Senior commercial credit underwriting role with final approval authority on risk ratings for high-complexity commercial clients \u2014 the risk/underwriting side of the bank, not the sales/relationship side.',
+    fit: [
+      'Compliance and policy-interpretation background is genuinely relevant to the role\u2019s policy compliance duties',
+      'Washington, DC posting is a real location match'
+    ],
+    gaps: [
+      '8+ years of commercial credit experience required, with Credit Officer experience for part of that \u2014 starts from zero today',
+      'HELOC selling is consumer credit sold through a relationship; this is commercial credit, underwritten independently \u2014 a different discipline entirely',
+      'Independent Risk is structurally separate from the sales/relationship side of the bank, so it doesn\u2019t connect naturally to the RM/advisor arc',
+      'No confirmed PNC-specific salary figure found for this exact title'
+    ],
+    verdict: 'Outside the 10-year arc as currently mapped \u2014 not because of pay, but because the 8+ year specialty requirement starts a new clock rather than extending the one already running.'
+  },
+  {
+    id: 'credit-risk-review-advisor',
+    title: 'Credit Risk Review Advisor',
+    subtitle: 'PNC Independent Risk Management \u2014 Credit Risk Review, MD/DC not confirmed',
+    tone: 'target',
+    stamp: 'Strong compliance overlap',
+    licenses: 'No required certifications or licenses named at the base tier',
+    overview: 'Independently audits whether PNC\u2019s commercial underwriting followed its own policies and regulatory guidance, reporting findings to senior management and the Risk Committee of the Board.',
+    fit: [
+      'Regulatory Environment and Organizational Governance duties closely restate your BSA/AML, CIP and OFAC work',
+      'UHC documentation-modernization experience translates almost literally to file review \u2014 same discipline, different files',
+      '5+ year bar is general industry experience, not commercial-credit-specific like the Senior tier or Commercial Credit Expert',
+      'Research and writing background fits the findings-summary part of the job'
+    ],
+    gaps: [
+      'No commercial lending subject-matter knowledge yet \u2014 CRE, Middle Market, Dealer Finance, Capital Markets all new domains',
+      'Independent Risk Management is a track parallel to the RM/advisor arc, not a rung on it',
+      'No Maryland or DC posting found \u2014 locations seen were Pittsburgh, Cleveland, Philadelphia, Birmingham, Raleigh, Houston'
+    ],
+    verdict: 'The most attainable Independent Risk role researched so far, on the strength of your compliance and documentation background \u2014 but still a fork off the main arc, not a step on it.'
+  },
+  {
+    id: 'communications-lead',
+    title: 'Communications Lead',
+    subtitle: 'PNC Corporate Functions / Marketing \u2014 MD/DC not confirmed',
+    tone: 'target',
+    stamp: 'Best degree match, pay falls short',
+    licenses: 'No required certifications or licenses',
+    overview: 'Develops communications strategy, writes stories/talking points/content, and manages media relationships and channels for internal or external audiences.',
+    fit: [
+      'One variant (Content Development) names journalism outright as a preferred background \u2014 the clearest degree-match of any role researched',
+      'Half Note Lounge multi-platform brand communications work maps directly onto media channel management',
+      'Ability to translate dense regulated material into clear writing (BSA/AML, policy documentation) supports the "complex topics into content" part of the job',
+      'Higher pay ceiling than Client and Community Relations Specialist at every tier seen so far'
+    ],
+    gaps: [
+      'No Maryland or DC posting found \u2014 likely relocation',
+      'PNC pay data found tops out below $200k at every tier: base ~$149.5k, Senior ~$151.8k\u2013$158.7k, one VP posting $115k\u2013$172k',
+      'No corporate communications or PR-specific experience on record, only journalism training',
+      'A full pivot off the wealth-management/credit arc, same as Client and Community Relations Specialist'
+    ],
+    verdict: 'Best "who you actually are" match on the board, but the pay data found doesn\u2019t clear the $200k target the way the RM/credit arc does \u2014 would need an unconfirmed leadership tier above what I found to fit the goal.'
+  },
+  {
+    id: 'cib-development-program-analyst',
+    title: 'Corporate & Institutional Banking Development Program Analyst',
+    subtitle: 'PNC C&IB \u2014 Capital Markets / Commercial Banking / Credit tracks, MD/DC not found',
+    tone: 'blocked',
+    stamp: 'Built for new grads, not you',
+    licenses: 'No required certifications or licenses; minimum 3.0\u20133.2 GPA instead',
+    overview: 'PNC\u2019s formal rotational pipeline into Corporate & Institutional Banking, combining structured rotations with an 8-week formal credit training program before placement into a permanent C&IB role.',
+    fit: [
+      'Communications is listed among the preferred majors',
+      'The Centralized Credit Products Group track is a real formal on-ramp into the same high-ceiling commercial credit world as Commercial Credit Expert'
+    ],
+    gaps: [
+      'Qualifications explicitly target "recent university/college graduates with little or no professional experience" \u2014 not your profile',
+      'Likely pay is well below what you already earn, not a step up',
+      'No Maryland or DC posting found',
+      'Applying would mean re-entering at entry-level status, not a lateral or senior move'
+    ],
+    verdict: 'Not a fit for your career stage as a next move \u2014 you\u2019re the opposite of the target candidate. The only real case for it is as a deliberate reset to get formal credit training if the commercial-credit track is truly the goal, and that\u2019s a big trade-off to accept knowingly, not stumble into.'
+  },
+  {
+    id: 'retail-banking-development-program-small-business',
+    title: 'Retail Banking Development Program \u2014 Small Business',
+    subtitle: 'PNC Retail Banking \u2014 recent-grad leadership pipeline, MD/DC not found',
+    tone: 'blocked',
+    stamp: 'New-grad pipeline again',
+    licenses: 'No required certifications or licenses; minimum 3.0 GPA instead',
+    overview: 'Accelerated leadership development program explicitly for recent college graduates, feeding into Retail Banking\u2019s small-business line.',
+    fit: [
+      'Feeds directly into small-business banking leadership \u2014 the same territory as Relationship Manager I, your strongest near-term fit already on the board'
+    ],
+    gaps: [
+      'Explicitly for "recent university/college graduates with little or no professional experience" \u2014 same mismatch as the C&IB program',
+      'Posted salary as low as $39,100 \u2014 lower than any other role on the board, including the ones flagged as possible steps back',
+      'No Maryland or DC posting found'
+    ],
+    verdict: 'The formal front door into small-business banking leadership, but walking through it means trading the experience and pay you already have to start over as if you were a new graduate.'
+  },
+  {
+    id: 'lead-product-owner-cim',
+    title: 'Lead Product Owner \u2014 Customer Interaction Management',
+    subtitle: 'PNC Product Management & Digital \u2014 Pittsburgh, PA only',
+    tone: 'blocked',
+    stamp: 'Different discipline entirely',
+    licenses: 'No formal license; CSPO or SAFe Product Owner certification commonly preferred',
+    overview: 'Senior Agile product ownership role: owns product vision and backlog, partners with engineering and stakeholders to deliver customer-facing digital experiences.',
+    fit: [
+      'UHC line on building internal PHP/JavaScript applications shows some comfort working near engineering',
+      'Financial-services/regulated-industry background is a named plus for PNC product roles generally',
+      'Stakeholder communication is broadly useful, as in most roles'
+    ],
+    gaps: [
+      'No Agile/Scrum or formal product-ownership experience \u2014 the core function of the job',
+      'No CSPO/SAFe certification or backlog-tool experience (Jira, Azure DevOps)',
+      'A genuine discipline break from banking/credit/compliance into software product management, not a variation within it',
+      'Only Pittsburgh, PA found \u2014 no Maryland or DC option',
+      'Doesn\u2019t clearly match your stated preference for communication-forward, less technical/process-heavy work'
+    ],
+    verdict: 'The weakest fit on the board so far \u2014 not a stretch from your current seat but a different field. Worth asking what\u2019s actually drawing you to this one before pursuing it further.'
+  },
+  {
+    id: 'relationship-manager-ii-community-development',
+    title: 'Relationship Manager II \u2014 Community Development Banking',
+    subtitle: 'PNC Community Development Banking \u2014 confirmed Washington, DC posting',
+    tone: 'target',
+    stamp: 'Fits the arc, new domain',
+    licenses: 'No required certifications or licenses named; certifications \u201coften desired\u201d generically',
+    overview: 'Originates community development loans and investments for low-to-moderate income neighborhoods, working with affordable housing developers, CDFIs and nonprofits, plus financial education outreach.',
+    fit: [
+      'Confirmed Washington, DC posting \u2014 one of the stronger commute matches researched',
+      'HELOC origination and compliance/risk background carry over the same way they did for RM I and Banking Advisor III',
+      'Outreach and financial-education component plays even more to communication strength than a standard RM role',
+      'The logical next rung up from Relationship Manager I on the same ladder'
+    ],
+    gaps: [
+      'No community-development finance experience \u2014 affordable housing finance and CDFI structures are a genuine new subject matter, not just a bigger version of current work',
+      '5+ year bar (up from RM I\u2019s 3+) carries the same "industry-relevant" ambiguity flagged before \u2014 worth clarifying with a recruiter',
+      'Salary figures found were third-party estimates ($70k\u2013$95k), not an official PNC-posted range'
+    ],
+    verdict: 'A solid mid-arc target \u2014 year 3\u20135 territory on the recommended arc \u2014 not a today move, but a real and closer one than most roles researched.'
+  },
+  {
+    id: 'lob-consumer-credit-risk-advisor-dma',
+    title: 'LOB Consumer Credit Risk Advisor \u2014 Data, Modeling & Analytics',
+    subtitle: 'PNC Credit Risk \u2014 Brecksville, OH',
+    tone: 'blocked',
+    stamp: 'Quant-heavy, off-profile',
+    licenses: 'No required certifications or licenses named; advanced quantitative degree often preferred instead',
+    overview: 'Builds and validates statistical/machine-learning credit scoring models for consumer lending products (cards, personal loans, auto, mortgage) using Python, SQL and SAS.',
+    fit: [
+      'UHC documentation/data-governance work touches "data quality and integrity" at a surface level',
+      'Compliance background shares some regulatory vocabulary (CECL, CCAR) with this world'
+    ],
+    gaps: [
+      'No statistical modeling, machine learning, or programming background (GLM, Random Forest, Python/SQL/SAS)',
+      'Postings in this family typically want an advanced quantitative degree \u2014 a different profile than journalism',
+      'The most math-heavy role researched, running directly against your stated preference for communication-forward, less quant-heavy work',
+      'Brecksville, OH location \u2014 relocation on top of the skills gap'
+    ],
+    verdict: 'A genuinely different discipline, not an extension of anything on your resume. Senior/Expert tiers in this family do clear $200k, but the specialty mismatch makes this an impractical path unless your interests have actually shifted toward quantitative work.'
+  },
+  {
+    id: 'business-banking-specialist',
+    title: 'Business Banking Specialist',
+    subtitle: 'PNC Retail Branch \u2014 confirmed Owings Mills, MD posting',
+    tone: 'target',
+    stamp: 'Entry tier, but has a book',
+    licenses: 'No required certifications; subject to CFPB-related background checks',
+    overview: 'Manages and grows Business Banking relationships under $2MM in sales revenue, with proactive lead generation and referrals across PNCWM, Private Bank, Business Banking and Mortgage.',
+    fit: [
+      'Confirmed Owings Mills, MD posting \u2014 solid location match',
+      'HELOC-selling and referral-generation experience map directly onto proactive lead generation and prospecting',
+      'Compliance background covers the risk-adherence duties easily',
+      'Defined book and sales-revenue accountability, unlike the pure referral-generation Relationship Banker Business Specialist role'
+    ],
+    gaps: [
+      'Same entry-tier bar as other branch-support roles flagged before \u2014 under 1 year of experience typical',
+      'Pay band ($57.75k\u2013$96.25k) sits close to, maybe slightly above, where you likely already are'
+    ],
+    verdict: 'A lateral move with more upside than the pure referral roles \u2014 real book ownership attached, not just referral generation for someone else to close.'
+  },
+  {
+    id: 'mortgage-loan-officer',
+    title: 'Mortgage Loan Officer',
+    subtitle: 'PNC Mortgage \u2014 MD/DC not confirmed, but role rotates PNC-wide',
+    tone: 'ready',
+    stamp: 'License already in hand',
+    overview: 'Originates and prepares mortgage loan solutions, manages a transaction pipeline, and builds a prospecting-driven client portfolio.',
+    fit: [
+      'Already holds an NMLS number through the current branch banking job \u2014 the main named barrier to this role',
+      'HELOC selling and mortgage origination are the same family of real-estate-secured consumer lending \u2014 an adjacent specialty, not a new one',
+      '"Reviews documentation to ensure compliance" closely restates current CIP work',
+      'Client prospecting and relationship communication are already-demonstrated strengths',
+      'PNC\u2019s own posted bar is under 1 year of experience \u2014 licensing-gated more than experience-gated'
+    ],
+    gaps: [
+      'Moving into a dedicated MLO role would likely need an NMLS registration/scope update rather than a fresh licensing process \u2014 worth confirming with PNC HR exactly what changes',
+      'Production/pipeline-driven sales cycle, a different daily rhythm than the current fixed branch role',
+      'No Maryland or DC posting found in this search, though the role rotates through PNC\u2019s footprint frequently',
+      'Base salary estimates found ($42k\u2013$83k) are third-party and likely understate total comp, since commission is typically the larger piece of MLO pay'
+    ],
+    licenses: 'NMLS Mortgage Loan Originator registration required \u2014 already held via current branch banking role',
+    verdict: 'Moved from a licensing gap to a real near-term option now that the NMLS piece is already in place. The remaining question is administrative (registration scope) and locational, not a skills or credentialing gap.'
+  },
+  {
+    id: 'premier-client-banker',
+    title: 'Premier Client Banker',
+    subtitle: 'PNC Wealth Management \u2014 confirmed Frederick, MD posting',
+    tone: 'target',
+    stamp: 'Softer entry to wealth track',
+    overview: 'Drives Mass Affluent client acquisition, outreach and retention for PNC Wealth Management \u2014 a step below full private wealth clientele.',
+    fit: [
+      'Confirmed Frederick, MD posting, though a longer commute than some other options found',
+      '3+ year experience bar matches the tier already established as reachable',
+      'HELOC sales and relationship communication map directly onto client acquisition and share-of-wallet growth',
+      'Some postings list FINRA Series 7/66 and L&H insurance as preferred rather than required \u2014 a possibly softer entry into wealth management than the straight Financial Advisor role',
+      'Feeds the same senior ladder as the arc: Senior Relationship Manager, then Director or Portfolio Manager tracks'
+    ],
+    gaps: [
+      'Licensing requirements vary by posting \u2014 some markets require Series 7/66 and L&H outright, others only prefer it; confirm directly for any Maryland opening rather than assuming',
+      'Frederick is a real commute, longer than Bethesda, Owings Mills, or Silver Spring options already on the board',
+      'Pay bands found ($63.75k\u2013$127.5k) fit as a mid-arc rung, not a terminal destination for the $200k target'
+    ],
+    licenses: 'FINRA Series 7 and 66 (or 63/65), plus Life & Health Insurance \u2014 required at some postings, only preferred at others',
+    verdict: 'A genuinely useful bridge into the wealth-management track \u2014 possibly more accessible than Financial Advisor if a nearby posting lists licensing as preferred, but confirm that detail before counting on it.'
+  }
+];
+
+const TONE_LABEL = { ready: 'Ready now', target: 'Target', blocked: 'Blocked' };
+
+const CUSTOM_ARCS_KEY = 'career-custom-arcs';
+
+const SUGGESTED_ARCS = [
+  {
+    title: 'Core relationship banking ladder',
+    theme: 'The default path \u2014 credit-facing relationship roles all the way up.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker', comp: '~$45k\u2013$60k base', desc: 'CIP/BSA-AML and HELOC sales foundation.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'Relationship Manager I', comp: '~$55k\u2013$75k + incentive', desc: 'Strongest near-term fit already researched.', linkedCase: 'relationship-manager-i' },
+      { timeframe: 'Yr 3\u20136', title: 'Banking Advisor III', comp: '~$109k\u2013$200k', desc: 'Bethesda posting already tops this band.', linkedCase: 'banking-advisor-iii' },
+      { timeframe: 'Yr 7\u201310', title: 'Senior RM III / Relationship Strategist', comp: '$200k+', desc: 'Extrapolated senior tier, not individually researched.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Wealth advisory track',
+    theme: 'Licensing-led \u2014 build toward an uncapped, production-based book.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker, SIE scheduled', comp: '~$45k\u2013$60k', desc: 'Foundation licensing already underway.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'Premier Client Banker', comp: '~$64k\u2013$127k', desc: 'Softer entry; licensing sometimes only preferred.', linkedCase: 'premier-client-banker' },
+      { timeframe: 'Yr 3\u20135', title: 'Financial Advisor', comp: '~$75k\u2013$137k', desc: 'Series 7/66 complete, book-building begins.', linkedCase: 'financial-advisor-wealth-management' },
+      { timeframe: 'Yr 6\u201310', title: 'Senior Wealth/Investment Advisor', comp: '$190k\u2013$254k', desc: 'PNC-specific senior advisor pay data.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Mortgage origination fast track',
+    theme: 'Leverages the NMLS already in hand \u2014 fastest-starting arc on the board.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker, NMLS in hand', comp: '~$45k\u2013$60k', desc: 'Registration already satisfied.', linkedCase: null },
+      { timeframe: 'Yr 1', title: 'Mortgage Loan Officer', comp: '~$42k\u2013$83k + commission', desc: 'Ready now, no licensing gap.', linkedCase: 'mortgage-loan-officer' },
+      { timeframe: 'Yr 2\u20135', title: 'Build production volume', comp: 'Variable, commission-driven', desc: 'Income scales with loan volume, not tenure.', linkedCase: null },
+      { timeframe: 'Yr 6\u201310', title: 'Senior/producing MLO or regional lead', comp: '$200k+ possible', desc: 'High variance; top producers clear this, most don\u2019t.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Business banking book-builder',
+    theme: 'Owns a book early, climbs the commercial relationship-manager ladder.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker', comp: '~$45k\u2013$60k', desc: 'HELOC sales as credit-origination foundation.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'Business Banking Specialist', comp: '~$58k\u2013$96k', desc: 'Real book under $2MM revenue, Owings Mills confirmed.', linkedCase: 'business-banking-specialist' },
+      { timeframe: 'Yr 3\u20135', title: 'Relationship Manager II (Business Banking)', comp: '~$70k\u2013$95k+', desc: 'Grows the book, adds credit complexity.', linkedCase: null },
+      { timeframe: 'Yr 6\u201310', title: 'Commercial Banking RM III', comp: '$150k\u2013$200k+', desc: '8+ yr tier; real senior comp data found for this family.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Community development / mission-driven banking',
+    theme: 'Same RM ladder, aimed at affordable housing and CDFI lending.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker', comp: '~$45k\u2013$60k', desc: 'Compliance and credit foundation.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'Relationship Manager I', comp: '~$55k\u2013$75k + incentive', desc: 'Same entry point as the core ladder.', linkedCase: 'relationship-manager-i' },
+      { timeframe: 'Yr 3\u20135', title: 'RM II \u2014 Community Development Banking', comp: '~$70k\u2013$95k', desc: 'Confirmed DC posting; new CDFI/affordable-housing domain to learn.', linkedCase: 'relationship-manager-ii-community-development' },
+      { timeframe: 'Yr 6\u201310', title: 'Senior CDB Relationship Manager / Director', comp: '$150k\u2013$200k+', desc: 'Extrapolated; not individually researched.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Private bank / fiduciary track',
+    theme: 'The longest bridge \u2014 requires a CTFA or equivalent trust credential along the way.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker', comp: '~$45k\u2013$60k', desc: 'No trust/fiduciary experience yet.', linkedCase: null },
+      { timeframe: 'Yr 1\u20133', title: 'Premier Client Banker or Financial Advisor', comp: '~$64k\u2013$137k', desc: 'Builds wealth-client relationship experience.', linkedCase: 'premier-client-banker' },
+      { timeframe: 'Yr 4\u20136', title: 'Earn CTFA while working', comp: '\u2014', desc: 'The credential missing from Closely Held Business Advisor III today.', linkedCase: 'closely-held-business-advisor-iii' },
+      { timeframe: 'Yr 7\u201310', title: 'Closely Held Business Advisor III / fiduciary lead', comp: '$150k\u2013$200k+', desc: 'VP-tier trust and estate role.', linkedCase: 'closely-held-business-advisor-iii' }
+    ]
+  },
+  {
+    title: 'Compliance-to-risk pivot',
+    theme: 'Stays inside Independent Risk instead of sales \u2014 built on existing compliance strength.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker (CIP/BSA-AML)', comp: '~$45k\u2013$60k', desc: 'Direct foundation for this track.', linkedCase: null },
+      { timeframe: 'Yr 1\u20133', title: 'Credit Risk Review Advisor', comp: '~$70k\u2013$150k', desc: 'Most attainable Independent Risk role researched.', linkedCase: 'credit-risk-review-advisor' },
+      { timeframe: 'Yr 4\u20137', title: 'Credit Risk Review Advisor Senior', comp: '\u2014', desc: 'Wants 8\u201310+ yrs commercial credit \u2014 a real domain gap to close.', linkedCase: null },
+      { timeframe: 'Yr 8\u201310', title: 'Senior Independent Risk leadership', comp: '$150k\u2013$200k+', desc: 'Extrapolated senior tier.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Communications / brand track',
+    theme: 'Best values-fit, weakest confirmed path to $200k \u2014 needs an unconfirmed leadership tier.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker', comp: '~$45k\u2013$60k', desc: 'Journalism background not yet applied professionally.', linkedCase: null },
+      { timeframe: 'Yr 1\u20133', title: 'Communications Lead', comp: '~$71.5k\u2013$149.5k', desc: 'Best degree-match on the board; likely relocation.', linkedCase: 'communications-lead' },
+      { timeframe: 'Yr 4\u20137', title: 'Senior Communications Lead', comp: '~$80k\u2013$158.7k', desc: 'Pay still short of target at this tier.', linkedCase: null },
+      { timeframe: 'Yr 8\u201310', title: 'Communications/Marketing Director', comp: 'Unconfirmed', desc: 'Would need to clear $200k; no PNC figure confirmed.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'Hybrid credit + advisory blend',
+    theme: 'Runs the RM ladder and wealth licensing in parallel instead of choosing one.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker, SIE scheduled', comp: '~$45k\u2013$60k', desc: 'Both tracks share this foundation.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'Relationship Manager I', comp: '~$55k\u2013$75k + incentive', desc: 'Builds credit book while finishing licensing.', linkedCase: 'relationship-manager-i' },
+      { timeframe: 'Yr 3\u20136', title: 'Banking Advisor III', comp: '~$109k\u2013$200k', desc: 'Licensing complete by now, credit book established.', linkedCase: 'banking-advisor-iii' },
+      { timeframe: 'Yr 7\u201310', title: 'Senior Advisor / Relationship Strategist III', comp: '$200k+', desc: 'Whichever book \u2014 credit or wealth \u2014 performs better.', linkedCase: null }
+    ]
+  },
+  {
+    title: 'C&IB reset via development program',
+    theme: 'The biggest trade-off \u2014 restart at entry level for the highest structural ceiling.',
+    stages: [
+      { timeframe: 'Now', title: 'Branch Banker, 9 yrs experience', comp: '~$45k\u2013$60k', desc: 'Would mean stepping back to entry status.', linkedCase: null },
+      { timeframe: 'Yr 1\u20132', title: 'C&IB Development Program Analyst', comp: 'Entry-level pay', desc: 'Formal 8-week credit training; real reset in pay and status.', linkedCase: 'cib-development-program-analyst' },
+      { timeframe: 'Yr 3\u20136', title: 'Commercial Banking Analyst/Associate', comp: '\u2014', desc: 'Production role after the program, rebuilding tenure.', linkedCase: null },
+      { timeframe: 'Yr 7\u201310', title: 'Commercial Banking RM III / MD track', comp: '$200k+', desc: 'Highest ceiling researched, longest and riskiest path.', linkedCase: null }
+    ]
+  }
+];
+
+function stageHtml(stage) {
+  return '<div class="arc-stage">' +
+    '<div class="arc-timeframe">' + escapeHtml(stage.timeframe) + '</div>' +
+    '<h3 class="arc-stage-title">' + escapeHtml(stage.title) + '</h3>' +
+    '<div class="arc-comp">' + escapeHtml(stage.comp) + '</div>' +
+    (stage.desc ? '<p class="arc-desc">' + escapeHtml(stage.desc) + '</p>' : '') +
+    (stage.linkedCase ? '<button class="arc-link" onclick="scrollToCase(\'' + stage.linkedCase + '\')">View case file &#8594;</button>' : '') +
+  '</div>';
+}
+
+function arcRowHtml(stages) {
+  const parts = [];
+  stages.forEach(function (stage, i) {
+    if (i > 0) parts.push('<div class="arc-arrow">&#8594;</div>');
+    parts.push(stageHtml(stage));
+  });
+  return '<div class="arc-row">' + parts.join('') + '</div>';
+}
+
+function renderSuggestedArcs() {
+  const wrap = document.getElementById('suggested-arcs-list');
+  if (!wrap) return;
+  wrap.innerHTML = SUGGESTED_ARCS.map(function (arc, i) {
+    return '<details class="arc-item"' + (i === 0 ? ' open' : '') + '>' +
+      '<summary>Arc ' + (i + 1) + ' \u2014 ' + escapeHtml(arc.title) + '<span class="chev">&#9660;</span></summary>' +
+      '<div class="section-body">' +
+        '<p class="arc-theme">' + escapeHtml(arc.theme) + '</p>' +
+        arcRowHtml(arc.stages) +
+      '</div>' +
+    '</details>';
+  }).join('');
+}
+
+function scrollToCase(id) {
+  if (activeFilter !== 'all') {
+    activeFilter = 'all';
+    document.querySelectorAll('#filters .chip').forEach(function (c) { c.classList.toggle('active', c.dataset.filter === 'all'); });
+    render();
+  }
+  setTimeout(function () {
+    const el = document.querySelector('.card[data-id="' + id + '"]');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.style.outline = '2px solid var(--ink)';
+      setTimeout(function () { el.style.outline = ''; }, 1500);
+    } else {
+      alert('That case file isn\u2019t on the board yet.');
+    }
+  }, 50);
+}
+
+/* ---------- Custom arc builder ---------- */
+
+let customArcs = [];
+let builderStages = [];
+let editingArcId = null;
+
+function loadCustomArcs() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_ARCS_KEY);
+    customArcs = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    console.error('Could not load custom arcs', e);
+    customArcs = [];
+  }
+}
+
+function saveCustomArcsToStorage() {
+  try {
+    localStorage.setItem(CUSTOM_ARCS_KEY, JSON.stringify(customArcs));
+  } catch (e) {
+    console.error('Could not save custom arcs', e);
+  }
+}
+
+function caseOptionsHtml(selectedId) {
+  let opts = '<option value=""' + (!selectedId ? ' selected' : '') + '>\u2014 no linked case \u2014</option>';
+  cases.forEach(function (c) {
+    opts += '<option value="' + c.id + '"' + (c.id === selectedId ? ' selected' : '') + '>' + escapeHtml(c.title) + '</option>';
+  });
+  return opts;
+}
+
+function renderCustomTab() {
+  const formWrap = document.getElementById('custom-arc-form-wrap');
+  const listWrap = document.getElementById('custom-arcs-list');
+  if (!formWrap || !listWrap) return;
+
+  const nameVal = formWrap.querySelector && formWrap.querySelector('#ca-name') ? formWrap.querySelector('#ca-name').value : (window.__caNameDraft || '');
+
+  formWrap.innerHTML =
+    '<div class="panel-box">' +
+      '<h3>' + (editingArcId ? 'Edit custom arc' : 'Build a custom arc') + '</h3>' +
+      '<div class="field"><label for="ca-name">Arc name</label><input type="text" id="ca-name" value="' + escapeHtml(nameVal) + '" placeholder="e.g. My preferred path"></div>' +
+      (builderStages.length ? builderStages.map(function (s, i) {
+        return '<div class="stage-row-mini"><div class="srm-text"><b>' + escapeHtml(s.timeframe || 'Stage ' + (i + 1)) + '</b> \u2014 ' + escapeHtml(s.title) +
+          (s.comp ? ' (' + escapeHtml(s.comp) + ')' : '') + '</div>' +
+          '<button class="icon-btn" onclick="removeBuilderStage(' + i + ')">Remove</button></div>';
+      }).join('') : '<p class="hint">No stages added yet.</p>') +
+      '<div class="field-row">' +
+        '<div class="field"><label for="ca-stage-timeframe">Timeframe</label><input type="text" id="ca-stage-timeframe" placeholder="e.g. Yr 1\u20132"></div>' +
+        '<div class="field"><label for="ca-stage-title">Stage title</label><input type="text" id="ca-stage-title" placeholder="e.g. Relationship Manager I"></div>' +
+      '</div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label for="ca-stage-comp">Comp target</label><input type="text" id="ca-stage-comp" placeholder="e.g. ~$60k\u2013$80k"></div>' +
+        '<div class="field"><label for="ca-stage-case">Linked case file</label><select id="ca-stage-case">' + caseOptionsHtml(null) + '</select></div>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn ghost small" id="ca-add-stage">Add stage</button></div>' +
+      '<div id="ca-error" class="error-text" style="display:none;"></div>' +
+      '<div class="form-actions">' +
+        '<button class="btn ghost small" id="ca-cancel">' + (editingArcId ? 'Cancel edit' : 'Clear') + '</button>' +
+        '<button class="btn small" id="ca-save">' + (editingArcId ? 'Save changes' : 'Save arc') + '</button>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById('ca-add-stage').onclick = function () {
+    const tf = document.getElementById('ca-stage-timeframe').value.trim();
+    const ti = document.getElementById('ca-stage-title').value.trim();
+    const cp = document.getElementById('ca-stage-comp').value.trim();
+    const cs = document.getElementById('ca-stage-case').value;
+    const err = document.getElementById('ca-error');
+    if (!ti) {
+      err.textContent = 'Enter a stage title first.';
+      err.style.display = 'block';
+      return;
+    }
+    err.style.display = 'none';
+    builderStages.push({ timeframe: tf || ('Stage ' + (builderStages.length + 1)), title: ti, comp: cp, linkedCase: cs || null });
+    renderCustomTab();
+  };
+
+  document.getElementById('ca-cancel').onclick = function () {
+    builderStages = [];
+    editingArcId = null;
+    renderCustomTab();
+  };
+
+  document.getElementById('ca-save').onclick = function () {
+    const name = document.getElementById('ca-name').value.trim();
+    const err = document.getElementById('ca-error');
+    if (!name) {
+      err.textContent = 'Name this arc first.';
+      err.style.display = 'block';
+      return;
+    }
+    if (builderStages.length === 0) {
+      err.textContent = 'Add at least one stage.';
+      err.style.display = 'block';
+      return;
+    }
+    err.style.display = 'none';
+    const arc = { id: editingArcId || ('arc-' + Date.now()), name, stages: builderStages.slice() };
+    if (editingArcId) {
+      const i = customArcs.findIndex(function (a) { return a.id === editingArcId; });
+      if (i > -1) customArcs[i] = arc;
+    } else {
+      customArcs.push(arc);
+    }
+    saveCustomArcsToStorage();
+    builderStages = [];
+    editingArcId = null;
+    renderCustomTab();
+  };
+
+  listWrap.innerHTML = customArcs.length === 0
+    ? '<div class="empty">No custom arcs yet. Build one above.</div>'
+    : customArcs.map(function (arc, i) {
+        return '<details class="arc-item custom-arc-card"' + (i === 0 ? ' open' : '') + '>' +
+          '<summary>' + escapeHtml(arc.name) + '<span class="chev">&#9660;</span></summary>' +
+          '<div class="section-body">' +
+            arcRowHtml(arc.stages) +
+            '<div class="card-actions">' +
+              '<button class="icon-btn" onclick="editCustomArc(\'' + arc.id + '\')">Edit</button>' +
+              '<button class="icon-btn" onclick="deleteCustomArc(\'' + arc.id + '\')">Delete</button>' +
+            '</div>' +
+          '</div>' +
+        '</details>';
+      }).join('');
+}
+
+function editCustomArc(id) {
+  const arc = customArcs.find(function (a) { return a.id === id; });
+  if (!arc) return;
+  editingArcId = id;
+  builderStages = arc.stages.slice();
+  window.__caNameDraft = arc.name;
+  renderCustomTab();
+  document.getElementById('ca-name').value = arc.name;
+  document.getElementById('custom-arc-form-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function deleteCustomArc(id) {
+  if (!confirm('Delete this custom arc? This can\'t be undone.')) return;
+  customArcs = customArcs.filter(function (a) { return a.id !== id; });
+  saveCustomArcsToStorage();
+  renderCustomTab();
+}
+
+document.getElementById('arc-tabs').addEventListener('click', function (e) {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  document.querySelectorAll('#arc-tabs .chip').forEach(function (c) { c.classList.toggle('active', c === btn); });
+  const tab = btn.dataset.arctab;
+  document.getElementById('arc-panel-suggested').style.display = tab === 'suggested' ? '' : 'none';
+  document.getElementById('arc-panel-custom').style.display = tab === 'custom' ? '' : 'none';
+});
+
+let cases = [];
+let activeFilter = 'all';
+let editingId = null;
+
+const board = document.getElementById('board');
+const metaLine = document.getElementById('meta-line');
+const formPanel = document.getElementById('form-panel');
+
+async function loadCases() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    let stored = raw ? JSON.parse(raw) : [];
+    let changed = !raw;
+    SEED.forEach(function (seedCase) {
+      if (!stored.find(function (c) { return c.id === seedCase.id; })) {
+        stored.push(seedCase);
+        changed = true;
+      }
+    });
+    cases = stored;
+    if (changed) await saveCases();
+  } catch (e) {
+    console.error('Could not load from localStorage', e);
+    cases = SEED.slice();
+  }
+  render();
+}
+
+async function saveCases() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cases));
+  } catch (e) {
+    console.error('Storage save failed', e);
+  }
+}
+
+function fileNo(i) { return 'FILE NO. ' + String(i + 1).padStart(2, '0'); }
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function render() {
+  const visible = activeFilter === 'all' ? cases : cases.filter(c => c.tone === activeFilter);
+  metaLine.textContent = 'PNC pathways \u2014 ' + cases.length + (cases.length === 1 ? ' open file' : ' open files');
+
+  if (visible.length === 0) {
+    board.innerHTML = '<div class="empty">' + (cases.length === 0
+      ? 'No case files yet. Add the first role you\u2019re considering.'
+      : 'No files match this filter.') + '</div>';
+    return;
+  }
+
+  board.innerHTML = visible.map((c) => {
+    const idx = cases.indexOf(c);
+    return '<div class="card" data-id="' + c.id + '">' +
+      '<div class="file-no">' + fileNo(idx) + '</div>' +
+      '<h2>' + escapeHtml(c.title) + '</h2>' +
+      '<p class="subtitle">' + escapeHtml(c.subtitle) + '</p>' +
+      '<span class="stamp ' + c.tone + '">' + escapeHtml(c.stamp) + '</span>' +
+      (c.licenses ? '<p class="licenses-line">Licenses/certs: ' + escapeHtml(c.licenses) + '</p>' : '') +
+      '<details open><summary>Overview<span class="chev">&#9660;</span></summary>' +
+        '<div class="section-body"><p>' + escapeHtml(c.overview) + '</p></div></details>' +
+      '<details><summary>Where you fit<span class="chev">&#9660;</span></summary>' +
+        '<div class="section-body"><ul>' + c.fit.map(f => '<li>' + escapeHtml(f) + '</li>').join('') + '</ul></div></details>' +
+      '<details><summary>Gaps<span class="chev">&#9660;</span></summary>' +
+        '<div class="section-body"><ul>' + c.gaps.map(g => '<li>' + escapeHtml(g) + '</li>').join('') + '</ul></div></details>' +
+      '<details><summary>Verdict<span class="chev">&#9660;</span></summary>' +
+        '<div class="section-body"><p>' + escapeHtml(c.verdict) + '</p></div></details>' +
+      '<div class="card-actions">' +
+        '<button class="icon-btn" onclick="startEdit(\'' + c.id + '\')">Edit</button>' +
+        '<button class="icon-btn" onclick="deleteCase(\'' + c.id + '\')">Delete</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+document.getElementById('filters').addEventListener('click', (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  activeFilter = btn.dataset.filter;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+  render();
+});
+
+function blankForm() {
+  return { id: null, title: '', subtitle: '', tone: 'target', stamp: '', licenses: '', overview: '', fit: '', gaps: '', verdict: '' };
+}
+
+function renderForm(data, isEdit) {
+  formPanel.style.display = 'block';
+  formPanel.innerHTML =
+    '<h3>' + (isEdit ? 'Edit case file' : 'New case file') + '</h3>' +
+    '<div class="field"><label for="f-title">Role title</label><input type="text" id="f-title" value="' + escapeHtml(data.title) + '"></div>' +
+    '<div class="field"><label for="f-subtitle">Team / location</label><input type="text" id="f-subtitle" value="' + escapeHtml(data.subtitle) + '"></div>' +
+    '<div class="field-row">' +
+      '<div class="field"><label for="f-tone">Status</label><select id="f-tone">' +
+        '<option value="ready"' + (data.tone === 'ready' ? ' selected' : '') + '>Ready now</option>' +
+        '<option value="target"' + (data.tone === 'target' ? ' selected' : '') + '>Target</option>' +
+        '<option value="blocked"' + (data.tone === 'blocked' ? ' selected' : '') + '>Blocked</option>' +
+      '</select></div>' +
+      '<div class="field"><label for="f-stamp">Stamp text</label><input type="text" id="f-stamp" value="' + escapeHtml(data.stamp) + '" placeholder="e.g. Relocation required"></div>' +
+    '</div>' +
+    '<div class="field"><label for="f-licenses">Licenses / certifications needed</label><input type="text" id="f-licenses" value="' + escapeHtml(data.licenses || '') + '" placeholder="e.g. FINRA Series 7 and 66 required"></div>' +
+    '<div class="field"><label for="f-overview">Overview</label><textarea id="f-overview">' + escapeHtml(data.overview) + '</textarea></div>' +
+    '<div class="field"><label for="f-fit">Where you fit (one per line)</label><textarea id="f-fit">' + escapeHtml(data.fit) + '</textarea></div>' +
+    '<div class="field"><label for="f-gaps">Gaps (one per line)</label><textarea id="f-gaps">' + escapeHtml(data.gaps) + '</textarea></div>' +
+    '<div class="field"><label for="f-verdict">Verdict</label><textarea id="f-verdict">' + escapeHtml(data.verdict) + '</textarea></div>' +
+    '<div id="form-error" class="error-text" style="display:none;"></div>' +
+    '<div class="form-actions">' +
+      '<button class="btn ghost small" id="cancel-form">Cancel</button>' +
+      '<button class="btn small" id="save-form">' + (isEdit ? 'Save changes' : 'Add case') + '</button>' +
+    '</div>';
+
+  document.getElementById('cancel-form').onclick = closeForm;
+  document.getElementById('save-form').onclick = () => submitForm(data.id);
+}
+
+function closeForm() {
+  formPanel.style.display = 'none';
+  formPanel.innerHTML = '';
+  editingId = null;
+}
+
+async function submitForm(existingId) {
+  const title = document.getElementById('f-title').value.trim();
+  const overview = document.getElementById('f-overview').value.trim();
+  const errBox = document.getElementById('form-error');
+
+  if (!title) {
+    errBox.textContent = 'Enter a role title first.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (!overview) {
+    errBox.textContent = 'Add a short overview.';
+    errBox.style.display = 'block';
+    return;
+  }
+  errBox.style.display = 'none';
+
+  const entry = {
+    id: existingId || (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now()),
+    title,
+    subtitle: document.getElementById('f-subtitle').value.trim(),
+    tone: document.getElementById('f-tone').value,
+    stamp: document.getElementById('f-stamp').value.trim() || TONE_LABEL[document.getElementById('f-tone').value],
+    licenses: document.getElementById('f-licenses').value.trim(),
+    overview,
+    fit: document.getElementById('f-fit').value.split('\n').map(s => s.trim()).filter(Boolean),
+    gaps: document.getElementById('f-gaps').value.split('\n').map(s => s.trim()).filter(Boolean),
+    verdict: document.getElementById('f-verdict').value.trim()
+  };
+
+  if (existingId) {
+    const i = cases.findIndex(c => c.id === existingId);
+    if (i > -1) cases[i] = entry;
+  } else {
+    cases.push(entry);
+  }
+
+  await saveCases();
+  closeForm();
+  render();
+}
+
+function startEdit(id) {
+  const c = cases.find(c => c.id === id);
+  if (!c) return;
+  editingId = id;
+  renderForm({
+    id: c.id, title: c.title, subtitle: c.subtitle, tone: c.tone, stamp: c.stamp, licenses: c.licenses || '',
+    overview: c.overview, fit: c.fit.join('\n'), gaps: c.gaps.join('\n'), verdict: c.verdict
+  }, true);
+  formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function deleteCase(id) {
+  if (!confirm('Delete this case file? This can\'t be undone.')) return;
+  cases = cases.filter(c => c.id !== id);
+  await saveCases();
+  render();
+}
+
+document.getElementById('add-btn').addEventListener('click', () => {
+  editingId = null;
+  renderForm(blankForm(), false);
+  formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.getElementById('reset-btn').addEventListener('click', async () => {
+  if (!confirm('Reset case files to the ' + SEED.length + ' originally researched roles? This clears anything you\'ve added or edited (your custom arcs are not affected).')) return;
+  cases = JSON.parse(JSON.stringify(SEED));
+  await saveCases();
+  render();
+});
+
+async function init() {
+  await loadCases();
+  loadCustomArcs();
+  renderSuggestedArcs();
+  renderCustomTab();
+}
+init();
+</script>
+</body>
+</html>
